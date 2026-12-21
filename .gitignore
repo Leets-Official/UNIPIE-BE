@@ -22,3 +22,44 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Gradle 및 Maven 빌드 산출물
+.gradle/
+build/
+target/
+!gradle/wrapper/gradle-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE 설정 및 산출물
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.springBeans
+.vscode/
+out/
+
+# 로컬 환경 변수
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# macOS 메타데이터
+.DS_Store
+
+# 로컬 AI 도구 설정 및 작업 파일
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.aider*
+CLAUDE.local.md
+node_modules/
+
+# Matt Pocock skills의 로컬 설정 및 작업 파일
+/docs/agents/
+/.scratch/
+/skills-lock.json

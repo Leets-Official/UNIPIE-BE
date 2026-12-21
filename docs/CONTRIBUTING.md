@@ -39,6 +39,8 @@ git config --local commit.template .gitmessage.txt
 
 이후 `git commit`으로 편집기를 열면 템플릿이 표시됩니다. `git commit -m`을 사용할 때는 템플릿이 표시되지 않습니다. `commit-msg` hook은 commitlint로 커밋 메시지를 검사합니다.
 
+커밋 메시지는 [커밋 템플릿](../.gitmessage.txt)의 형식에 맞춰 작성합니다. `-m`을 사용할 때도 제목 형식을 따르고, 변경 이유나 참고할 내용이 있으면 본문에 적습니다.
+
 ## 커밋과 push
 
 변경 사항을 확인한 뒤 관련 파일을 커밋합니다.
@@ -73,4 +75,10 @@ GitHub에서 작업 브랜치를 `main`으로 향하는 Pull Request로 생성�
 
 PR을 올린 뒤 GitHub Actions 결과를 확인하고 리뷰 의견을 반영합니다. 검사가 실패했다면 로그를 확인해 수정한 뒤 같은 브랜치에 다시 push합니다. 리뷰와 병합 방식은 팀의 합의에 따릅니다.
 
-PR 제목에도 커밋과 같은 Conventional Commits 형식을 사용합니다. PR 템플릿의 `Summary`, `Evidence`, `Merge Danger`에 각각 변경 내용, 검증 결과, 변경의 영향 범위와 되돌리기 어려운 부분을 작성합니다. CI는 PR 제목과 커밋 메시지 형식, 각 항목의 내용 존재 여부를 검사합니다.
+PR 제목에도 커밋과 같은 Conventional Commits 형식을 사용합니다. PR 본문은 [PR 템플릿](../.github/pull_request_template.md)에 맞춰 작성합니다. CLI나 에이전트로 PR을 생성할 때도 아래 제목을 그대로 사용하고 각 항목을 채웁니다.
+
+- `Summary`에 변경 목적과 핵심 변경 사항을 작성합니다.
+- `Evidence`에 실행한 검증과 결과를 적습니다. 검증하지 못한 항목은 그 이유를 적습니다.
+- `Merge Danger`에 영향 범위와 변경을 되돌릴 수 있는지 적습니다.
+
+CI는 PR 제목과 커밋 메시지 형식, 각 항목에 본문이 있는지 검사합니다.

@@ -40,6 +40,6 @@ Swagger UI는 실행 후 http://localhost:8080/swagger-ui.html 에서 확인할 
 
 `build`는 테스트와 PMD, Spotless 검사를 실행합니다. 코드 형식을 자동으로 수정하려면 `./gradlew spotlessApply`를 실행합니다. JPA는 스키마를 자동 생성하거나 변경하지 않고 검증합니다.
 
-GitHub Actions에서도 push와 Pull Request마다 동일한 빌드와 검사를 실행합니다.
+GitHub Actions는 `main` 대상 PR을 열거나 다시 열 때, PR에 새 커밋을 올릴 때, 그리고 머지로 `main`이 갱신될 때 Gradle 빌드를 실행합니다.
 
 기여 방법은 [GitHub 기여 가이드](docs/CONTRIBUTING.md)를 참고합니다.

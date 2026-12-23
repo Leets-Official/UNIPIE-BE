@@ -2,6 +2,13 @@
 
 UNIPIE(유니파이)는 대학생을 위한 팀플 협업 서비스입니다. 학교 이메일로 인증하고 초대 링크로 팀방에 합류해, 연락처를 공유하지 않고도 팀원과 소통하고 일정과 자료를 관리할 수 있습니다. 이 저장소는 유니파이의 백엔드입니다.
 
+## 백엔드 팀원
+
+- 김한결 · [@koreanpaste](https://github.com/koreanpaste)
+- 강현우 · [@WooDDANG](https://github.com/WooDDANG)
+- 나명준 · [@Nanajun22](https://github.com/Nanajun22)
+- 임지현 · [@ji-hyeon-im](https://github.com/ji-hyeon-im)
+
 ## 주요 기능 계획
 
 - **팀방과 초대** · 학교 이메일 인증, 초대 링크로 팀원 합류

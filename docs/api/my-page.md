@@ -1,0 +1,322 @@
+# 마이페이지
+
+| 1depth | 2depth | 3depth | Function-ID |
+| --- | --- | --- | --- |
+| 마이페이지 | 프로필·계정 | 프로필 확인 | `F-MYP-001` |
+| 마이페이지 | 프로필·계정 | 연락처 수정 | `F-MYP-002` |
+| 마이페이지 | 프로필·계정 | 로그아웃 | `F-MYP-005` |
+| 마이페이지 | 프로필·계정 | 계정 탈퇴 | `F-MYP-006` |
+| 마이페이지 | 설정·문의 | 채팅 푸시 알림 설정 | `F-MYP-003` |
+| 마이페이지 | 설정·문의 | 문의 | `F-MYP-004` |
+
+> 설계 예시입니다. 경로, 인증 헤더, 요청·응답 필드와 오류 코드는 구현 전에 확정합니다.
+
+## 프로필 확인 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-MYP-001` |
+| Method · Path | `GET /api/v1/me` |
+| 설명 | 인증된 사용자의 프로필을 조회합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+요청 본문과 경로·쿼리 파라미터가 없습니다.
+
+```http
+GET /api/v1/me HTTP/1.1
+Authorization: Bearer <access-token>
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `200 OK`
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `name` | `string` | 아니요 | 이름. 없으면 `null` |
+| `school` | `string` | 아니요 | 학교. 없으면 `null` |
+| `department` | `string` | 아니요 | 학과. 없으면 `null` |
+| `contactPhone` | `string` | 아니요 | 연락처. 없으면 `null` |
+| `chatPushEnabled` | `boolean` | 예 | 채팅 푸시 전체 ON/OFF |
+
+```json
+{
+  "name": "유니",
+  "school": "유니대학교",
+  "department": "컴퓨터공학과",
+  "contactPhone": "01000000000",
+  "chatPushEnabled": true
+}
+```
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+
+### 동작 규칙
+
+팀원의 프로필 조회는 별도 기능입니다.
+
+## 내 정보 수정 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-MYP-002`, `F-MYP-003` |
+| Method · Path | `PATCH /api/v1/me` |
+| 설명 | 내 연락처와 알림 설정을 변경합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
+| --- | --- | --- | --- | --- |
+| Body | `contactPhone` | `string` | 아니요 | 하이픈을 제거한 뒤 `010`으로 시작하는 11자리 숫자 |
+| Body | `chatPushEnabled` | `boolean` | 아니요 | 채팅 푸시 알림 수신 여부 |
+
+```http
+PATCH /api/v1/me HTTP/1.1
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "contactPhone": "01000000000",
+  "chatPushEnabled": false
+}
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `204 No Content`
+
+응답 본문이 없습니다.
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+| `400` | `INVALID_REQUEST` | 형식·타입 오류, `null`, 허용하지 않는 필드 |
+
+### 동작 규칙
+
+- 요청에 담긴 필드만 수정하고, 생략한 필드는 그대로 둡니다. 빈 객체는 아무것도 바꾸지 않습니다.
+- 수정할 수 있는 필드는 위 두 개뿐입니다. 이름·학교·학과 등 다른 필드가 들어오면 거부합니다.
+- 두 필드 모두 `null`은 보낼 수 없습니다.
+- 하나라도 검증에 실패하면 아무것도 바꾸지 않습니다.
+- 연락처는 하이픈 없이 저장합니다.
+- 채팅 푸시의 기본값은 ON이고 모든 팀방에 똑같이 적용합니다. OFF면 웹·앱 모두 채팅 푸시를 보내지 않습니다.
+- 백엔드 기능 명세의 `F-MYP-011`에 해당합니다.
+
+## 문의 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-MYP-004` |
+| Method · Path | `POST /api/v1/me/inquiries` |
+| 설명 | 문의 내용을 접수합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- | --- |
+| Body | `title` | `string` | 예 | 문의 제목 |
+| Body | `message` | `string` | 예 | 문의 본문 |
+
+```http
+POST /api/v1/me/inquiries HTTP/1.1
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "title": "알림 문의",
+  "message": "채팅 알림이 오지 않습니다."
+}
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `201 Created`
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `inquiryId` | `integer` | 예 | 접수된 문의 식별자 |
+
+```json
+{
+  "inquiryId": 42
+}
+```
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+| `400` | `INVALID_REQUEST` | 필수 입력이 누락되거나 타입이 올바르지 않음 |
+
+### 동작 규칙
+
+문의 접수 채널이 앱 내 접수로 결정되는 경우의 예시입니다.
+
+## 로그아웃 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-MYP-005` |
+| Method · Path | `POST /api/v1/auth/logout` |
+| 설명 | 현재 기기의 세션을 종료합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+요청 본문과 경로·쿼리 파라미터가 없습니다.
+
+```http
+POST /api/v1/auth/logout HTTP/1.1
+Authorization: Bearer <access-token>
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `204 No Content`
+
+응답 본문이 없습니다.
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+
+### 동작 규칙
+
+현재 세션의 갱신 권한을 종료합니다. 토큰 전달 및 무효화 방식은 인증 명세에서 정합니다.
+
+## 계정 탈퇴 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-MYP-006` |
+| Method · Path | `DELETE /api/v1/me` |
+| 설명 | 본인 계정을 탈퇴 처리합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+요청 본문과 경로·쿼리 파라미터가 없습니다.
+
+```http
+DELETE /api/v1/me HTTP/1.1
+Authorization: Bearer <access-token>
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `204 No Content`
+
+응답 본문이 없습니다.
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+
+### 동작 규칙
+
+재인증, 방장 계정의 탈퇴 조건, 데이터 보존 범위를 정합니다.
+
+## 푸시 구독 저장 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | 없음 (백엔드 기능 명세는 `F-MYP-009`, `F-NOT-005`) |
+| Method · Path | `POST /api/v1/me/push-subscriptions` |
+| 설명 | 이 기기의 웹 푸시 구독 또는 앱 토큰을 저장합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
+| --- | --- | --- | --- | --- |
+| Body | `platform` | `string` | 예 | `WEB`, `ANDROID`, `IOS` |
+| Body | `token` | `string` | 예 | 웹은 구독 `endpoint`, 앱은 FCM 토큰. 최대 512자 |
+| Body | `p256dh` | `string` | 조건부 | `WEB`이면 필수 |
+| Body | `auth` | `string` | 조건부 | `WEB`이면 필수 |
+
+```http
+POST /api/v1/me/push-subscriptions HTTP/1.1
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "platform": "ANDROID",
+  "token": "<fcm-token>"
+}
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `204 No Content`
+
+응답 본문이 없습니다.
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+| `400` | `INVALID_REQUEST` | 입력 조건 위반 |
+
+### 동작 규칙
+
+- 같은 `token`을 다시 보내면 새로 만들지 않고 갱신합니다. 다른 계정의 것이었다면 지금 계정으로 옮깁니다.
+- 웹 `endpoint`는 서버가 요청을 보내는 주소이므로 `https`만 받고 내부망 주소는 거부합니다.
+
+## 푸시 구독 해제 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | 없음 (백엔드 기능 명세는 `F-MYP-009`, `F-NOT-005`) |
+| Method · Path | `DELETE /api/v1/me/push-subscriptions` |
+| 설명 | 이 기기의 푸시 구독을 삭제합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
+| --- | --- | --- | --- | --- |
+| Body | `token` | `string` | 예 | 저장할 때 보낸 값 |
+
+```http
+DELETE /api/v1/me/push-subscriptions HTTP/1.1
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "token": "<fcm-token>"
+}
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `204 No Content`
+
+응답 본문이 없습니다.
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+| `400` | `INVALID_REQUEST` | `token`이 없음 |
+
+### 동작 규칙
+
+- 본인의 구독만 삭제합니다. 없어도 성공으로 응답합니다.
+- 로그아웃·탈퇴 때도 삭제해야 합니다. 로그아웃 담당자와 호출 방식을 정합니다.

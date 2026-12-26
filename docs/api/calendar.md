@@ -1,5 +1,7 @@
 # 캘린더
 
+JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다.
+
 | 1depth | 2depth | 3depth | Function-ID |
 | --- | --- | --- | --- |
 | 팀방 | 캘린더 | 일정 등록·조회 | `F-CAL-001` |
@@ -65,21 +67,26 @@ Authorization: Bearer <access-token>
 
 ```json
 {
-  "events": [
-    {
-      "eventId": 7,
-      "title": "중간 점검 회의",
-      "description": null,
-      "location": "도서관 3층",
-      "startAt": "2027-01-05T14:00:00",
-      "endAt": "2027-01-05T15:00:00",
-      "createdBy": 10
-    }
-  ],
-  "pollingEvents": [
-    { "eventId": 8, "pollId": 2, "title": "발표 연습", "status": "COLLECTING" }
-  ],
-  "roleDeadlines": []
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "events": [
+      {
+        "eventId": 7,
+        "title": "중간 점검 회의",
+        "description": null,
+        "location": "도서관 3층",
+        "startAt": "2027-01-05T14:00:00",
+        "endAt": "2027-01-05T15:00:00",
+        "createdBy": 10
+      }
+    ],
+    "pollingEvents": [
+      { "eventId": 8, "pollId": 2, "title": "발표 연습", "status": "COLLECTING" }
+    ],
+    "roleDeadlines": []
+  }
 }
 ```
 
@@ -87,7 +94,7 @@ Authorization: Bearer <access-token>
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_REQUEST` | 날짜가 없거나 형식·범위가 올바르지 않음 |
+| `400` | `INVALID_INPUT_VALUE` | 날짜가 없거나 형식·범위가 올바르지 않음 |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `404` | `TEAM_ROOM_NOT_FOUND` | 팀방이 없거나 팀원이 아님 |
 
@@ -130,14 +137,19 @@ Content-Type: application/json
 **HTTP 상태 코드** `201 Created`
 
 ```json
-{ "eventId": 8 }
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": { "eventId": 8 }
+}
 ```
 
 ### 오류 응답
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_REQUEST` | 필수 입력 누락, 길이 초과, 시각 조건 위반 |
+| `400` | `INVALID_INPUT_VALUE` | 필수 입력 누락, 길이 초과, 시각 조건 위반 |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `404` | `TEAM_ROOM_NOT_FOUND` | 팀방이 없거나 팀원이 아님 |
 | `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
@@ -185,14 +197,19 @@ Content-Type: application/json
 **HTTP 상태 코드** `201 Created`
 
 ```json
-{ "pollId": 2 }
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": { "pollId": 2 }
+}
 ```
 
 ### 오류 응답
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_REQUEST` | 입력 조건 위반 |
+| `400` | `INVALID_INPUT_VALUE` | 입력 조건 위반 |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `403` | `NOT_EVENT_CREATOR` | 일정을 만든 사람이 아님 |
 | `404` | `EVENT_NOT_FOUND` | 일정이 없거나 팀원이 아님 |
@@ -244,27 +261,32 @@ Authorization: Bearer <access-token>
 
 ```json
 {
-  "pollId": 2,
-  "eventId": 8,
-  "status": "WAITING_CONFIRM",
-  "deadlineAt": "2027-01-03T23:00:00",
-  "durationMinutes": 60,
-  "slots": [
-    { "timeSlotId": 101, "startAt": "2027-01-05T14:00:00", "availableCount": 4 }
-  ],
-  "participants": [
-    { "userId": 10, "name": "유니", "voted": true }
-  ],
-  "mySlotIds": [101],
-  "recommendations": [
-    {
-      "rank": 1,
-      "startTimeSlotId": 101,
-      "startAt": "2027-01-05T14:00:00",
-      "endAt": "2027-01-05T15:00:00",
-      "availableCount": 4
-    }
-  ]
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "pollId": 2,
+    "eventId": 8,
+    "status": "WAITING_CONFIRM",
+    "deadlineAt": "2027-01-03T23:00:00",
+    "durationMinutes": 60,
+    "slots": [
+      { "timeSlotId": 101, "startAt": "2027-01-05T14:00:00", "availableCount": 4 }
+    ],
+    "participants": [
+      { "userId": 10, "name": "유니", "voted": true }
+    ],
+    "mySlotIds": [101],
+    "recommendations": [
+      {
+        "rank": 1,
+        "startTimeSlotId": 101,
+        "startAt": "2027-01-05T14:00:00",
+        "endAt": "2027-01-05T15:00:00",
+        "availableCount": 4
+      }
+    ]
+  }
 }
 ```
 
@@ -319,7 +341,7 @@ Content-Type: application/json
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_REQUEST` | 중복된 칸, 이 투표의 칸이 아님 |
+| `400` | `INVALID_INPUT_VALUE` | 중복된 칸, 이 투표의 칸이 아님 |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `403` | `NOT_POLL_PARTICIPANT` | 팀원이지만 투표 대상자가 아님 |
 | `404` | `POLL_NOT_FOUND` | 투표가 없거나 팀원이 아님 |
@@ -363,9 +385,14 @@ Content-Type: application/json
 
 ```json
 {
-  "eventId": 8,
-  "startAt": "2027-01-05T14:00:00",
-  "endAt": "2027-01-05T15:00:00"
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "eventId": 8,
+    "startAt": "2027-01-05T14:00:00",
+    "endAt": "2027-01-05T15:00:00"
+  }
 }
 ```
 
@@ -373,7 +400,7 @@ Content-Type: application/json
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_REQUEST` | 이 투표의 칸이 아니거나 이어진 칸이 부족함 |
+| `400` | `INVALID_INPUT_VALUE` | 이 투표의 칸이 아니거나 이어진 칸이 부족함 |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `403` | `NOT_EVENT_CREATOR` | 만든 사람이 아님 |
 | `404` | `POLL_NOT_FOUND` | 투표가 없거나 팀원이 아님 |

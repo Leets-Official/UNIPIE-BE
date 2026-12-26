@@ -1,5 +1,7 @@
 # 마이페이지
 
+JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다.
+
 | 1depth | 2depth | 3depth | Function-ID |
 | --- | --- | --- | --- |
 | 마이페이지 | 프로필·계정 | 프로필 확인 | `F-MYP-001` |
@@ -43,11 +45,16 @@ Authorization: Bearer <access-token>
 
 ```json
 {
-  "name": "유니",
-  "school": "유니대학교",
-  "department": "컴퓨터공학과",
-  "contactPhone": "01000000000",
-  "chatPushEnabled": true
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "name": "유니",
+    "school": "유니대학교",
+    "department": "컴퓨터공학과",
+    "contactPhone": "01000000000",
+    "chatPushEnabled": true
+  }
 }
 ```
 
@@ -99,7 +106,7 @@ Content-Type: application/json
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
-| `400` | `INVALID_REQUEST` | 형식·타입 오류, `null`, 허용하지 않는 필드 |
+| `400` | `INVALID_INPUT_VALUE` | 형식·타입 오류, `null`, 허용하지 않는 필드 |
 
 ### 동작 규칙
 
@@ -148,7 +155,12 @@ Content-Type: application/json
 
 ```json
 {
-  "inquiryId": 42
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "inquiryId": 42
+  }
 }
 ```
 
@@ -157,7 +169,7 @@ Content-Type: application/json
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
-| `400` | `INVALID_REQUEST` | 필수 입력이 누락되거나 타입이 올바르지 않음 |
+| `400` | `INVALID_INPUT_VALUE` | 필수 입력이 누락되거나 타입이 올바르지 않음 |
 
 ### 동작 규칙
 
@@ -271,7 +283,7 @@ Content-Type: application/json
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
-| `400` | `INVALID_REQUEST` | 입력 조건 위반 |
+| `400` | `INVALID_INPUT_VALUE` | 입력 조건 위반 |
 
 ### 동작 규칙
 
@@ -314,7 +326,7 @@ Content-Type: application/json
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
-| `400` | `INVALID_REQUEST` | `token`이 없음 |
+| `400` | `INVALID_INPUT_VALUE` | `token`이 없음 |
 
 ### 동작 규칙
 

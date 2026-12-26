@@ -207,20 +207,13 @@ public interface MemberRepository extends JpaRepository<Member, Long> {}
 
 ## 공통 예외 처리
 
-오류 응답에는 클라이언트가 분기할 `code`와 사용자에게 전달 가능한 `message`를 담습니다.
-
-```json
-{
-  "code": "TEAMROOM_NOT_FOUND",
-  "message": "존재하지 않는 팀방입니다."
-}
-```
+JSON 응답 본문은 [API 공통 응답](api/common-response.md)을 따릅니다.
 
 - 비즈니스 예외에는 명시적인 오류 코드를 사용합니다. Service는 예외를 던지고, `error` 패키지의 `@RestControllerAdvice`가 API 명세에 맞는 상태 코드와 본문을 구성합니다. Controller의 반복적인 `try-catch`는 공통 처리로 모읍니다.
 - MVC에 진입하기 전에 발생한 인증·인가 실패는 Security의 `AuthenticationEntryPoint`와 `AccessDeniedHandler`에서 같은 응답 형식으로 처리합니다.
 - 예상하지 못한 예외는 서버에서 기록하고 외부에는 일반화된 오류 메시지를 반환합니다. 스택 트레이스, SQL, 내부 예외 메시지는 응답에 포함하지 않습니다.
 
-프로필 수정의 JSON 바인딩 오류와 Bean Validation 오류는 `400 INVALID_REQUEST`로 변환합니다. 인증 실패는 `401 UNAUTHENTICATED`로 처리합니다.
+프로필 수정의 JSON 바인딩 오류와 Bean Validation 오류는 `400 INVALID_INPUT_VALUE`로 변환합니다. 인증 실패는 `401 UNAUTHENTICATED`로 처리합니다.
 
 ## API 설계
 

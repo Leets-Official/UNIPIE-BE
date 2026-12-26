@@ -1,5 +1,7 @@
 # 홈
 
+JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다.
+
 | 1depth | 2depth | 3depth | Function-ID |
 | --- | --- | --- | --- |
 | 홈 | 팀방 목록 | 내 팀방 리스트 | `F-HOM-001` |
@@ -49,19 +51,24 @@ Authorization: Bearer <access-token>
 
 ```json
 {
-  "hasUnread": true,
-  "notifications": [
-    {
-      "notificationId": 31,
-      "type": "NOTICE_CREATED",
-      "teamRoomId": 3,
-      "targetId": 12,
-      "message": "새 공지가 등록됐어요.",
-      "read": false,
-      "createdAt": "2027-01-05T14:00:00"
-    }
-  ],
-  "nextCursor": null
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "hasUnread": true,
+    "notifications": [
+      {
+        "notificationId": 31,
+        "type": "NOTICE_CREATED",
+        "teamRoomId": 3,
+        "targetId": 12,
+        "message": "새 공지가 등록됐어요.",
+        "read": false,
+        "createdAt": "2027-01-05T14:00:00"
+      }
+    ],
+    "nextCursor": null
+  }
 }
 ```
 
@@ -70,7 +77,7 @@ Authorization: Bearer <access-token>
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
-| `400` | `INVALID_REQUEST` | `cursor` 또는 `size`가 허용 범위를 벗어남 |
+| `400` | `INVALID_INPUT_VALUE` | `cursor` 또는 `size`가 허용 범위를 벗어남 |
 
 ### 동작 규칙
 
@@ -125,9 +132,14 @@ Authorization: Bearer <access-token>
 
 ```json
 {
-  "type": "NOTICE_CREATED",
-  "teamRoomId": 3,
-  "targetId": 12
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "type": "NOTICE_CREATED",
+    "teamRoomId": 3,
+    "targetId": 12
+  }
 }
 ```
 

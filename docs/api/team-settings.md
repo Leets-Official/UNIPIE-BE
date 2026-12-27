@@ -1,6 +1,6 @@
 # 팀방 설정
 
-JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다.
+JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다. `201 Created` 응답의 `code`는 `RESOURCE_CREATED`입니다.
 
 | 1depth | 2depth | 3depth | Function-ID |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. �
 - 팀원이 아니면(나감·강퇴 포함) 대상이 없는 것처럼 `404 TEAM_ROOM_NOT_FOUND`로 응답합니다.
 - 권한은 **팀원 여부 → 방장 여부 → 팀방 종료 여부** 순서로 확인합니다.
 - 팀방이 종료(마감일 + 7일)되면 조회만 되고, 변경 요청은 `409 TEAM_ROOM_CLOSED`로 거부합니다. 연락처 열람도 거부합니다.
-- 시각은 `2027-01-05T14:00:00` 형식, 날짜는 `2027-01-05` 형식입니다.
+- 시각은 `2027-01-05T14:00:00+09:00` 형식, 날짜는 `2027-01-05` 형식입니다.
 - 팀원 역할은 방장 `HOST`, 팀원 `MEMBER`입니다.
 - 초대 코드로 참여는 [홈](home.md)의 `F-HOM-003`에서 다룹니다.
 - 내 역할과 팀방 종료 여부처럼 팀방의 모든 화면이 함께 쓰는 정보는 이 문서에서 다루지 않습니다.
@@ -351,7 +351,7 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "code": "SUCCESS",
+  "code": "RESOURCE_CREATED",
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": {
     "requestId": 5,
@@ -463,7 +463,7 @@ Authorization: Bearer <access-token>
         "userId": 11,
         "name": "유니",
         "reason": "개인 사정으로 활동이 어려워요",
-        "createdAt": "2027-01-05T14:00:00"
+        "createdAt": "2027-01-05T14:00:00+09:00"
       }
     ]
   }
@@ -731,13 +731,13 @@ Authorization: Bearer <access-token>
 ```json
 {
   "success": true,
-  "code": "SUCCESS",
+  "code": "RESOURCE_CREATED",
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": {
     "userId": 11,
     "name": "유니",
     "contactPhone": "01000000000",
-    "viewedAt": "2027-01-05T14:00:00"
+    "viewedAt": "2027-01-05T14:00:00+09:00"
   }
 }
 ```

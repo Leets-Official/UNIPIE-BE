@@ -1,6 +1,6 @@
 # 채팅
 
-JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다. WebSocket 메시지는 공통 응답으로 감싸지 않습니다.
+JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. 성공 응답의 필드 표는 `data`의 내용을 설명합니다. `201 Created` 응답의 `code`는 `RESOURCE_CREATED`입니다. WebSocket 메시지는 공통 응답으로 감싸지 않습니다.
 
 | 1depth | 2depth | 3depth | Function-ID |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. �
 - 메시지 보내기·받기는 WebSocket, 지난 메시지 조회와 읽음 처리는 REST로 합니다.
 - 팀원이 아니면(나감·강퇴 포함) 대상이 없는 것처럼 `TEAM_ROOM_NOT_FOUND`로 응답합니다.
 - 팀방이 종료(마감일 + 7일)되면 조회와 읽음 처리만 되고, 메시지와 파일 전송은 `TEAM_ROOM_CLOSED`로 거부합니다.
-- 시각은 `2027-01-05T14:00:00` 형식입니다.
+- 시각은 `2027-01-05T14:00:00+09:00` 형식입니다.
 - 읽음 표시, 메시지 수정·삭제, @멘션, 1:1 채팅은 MVP에서 제외합니다.
 
 파일을 보내는 순서는 **업로드 URL 발급 → 스토리지에 업로드 → 업로드 완료 처리 → `FILE` 메시지 전송**입니다.
@@ -85,7 +85,7 @@ Authorization: Bearer <access-token>
           "type": "TEXT",
           "content": "안녕하세요",
           "sender": { "userId": 11, "name": "유니", "left": false },
-          "createdAt": "2027-01-05T14:00:00"
+          "createdAt": "2027-01-05T14:00:00+09:00"
         }
       }
     ]
@@ -155,7 +155,7 @@ Authorization: Bearer <access-token>
     "sizeBytes": 1048576
   },
   "sender": { "userId": 11, "name": "유니", "left": false },
-  "createdAt": "2027-01-05T14:00:00"
+  "createdAt": "2027-01-05T14:00:00+09:00"
 }
 ```
 
@@ -182,7 +182,7 @@ Authorization: Bearer <access-token>
 ### 동작 규칙
 
 - 메시지를 저장한 뒤 전달합니다. 보낸 사람의 마지막 읽은 메시지도 새 메시지로 올려, 내 메시지는 안 읽은 수에 넣지 않습니다.
-- 나가기 승인, 위임하고 나가기 수락, 회의 투표 시작·확정 때 서버가 `SYSTEM` 메시지를 남깁니다.
+- 나가기 승인, 회의 투표 시작·확정 때 서버가 `SYSTEM` 메시지를 남깁니다.
 - 나가거나 강퇴된 사람에게는 이미 연 구독으로도 새 메시지를 보내지 않습니다.
 - 보낸 사람을 뺀 팀원에게 푸시를 보냅니다. 채팅 푸시를 끈 사람에게는 보내지 않습니다. 해당 채팅창을 보고 있는 기기에서는 프론트엔드가 푸시를 표시하지 않습니다. 같은 팀방의 푸시는 최신 1개로 덮어씁니다.
 - 푸시 내용은 `[팀방 이름] 보낸 사람: 미리보기`이며 미리보기는 50자까지이고 넘으면 `…`로 줄입니다. 채팅 알림은 알림함에 저장하지 않습니다.
@@ -241,7 +241,7 @@ Authorization: Bearer <access-token>
         "content": "안녕하세요",
         "file": null,
         "sender": { "userId": 11, "name": "유니", "left": false },
-        "createdAt": "2027-01-05T14:00:00"
+        "createdAt": "2027-01-05T14:00:00+09:00"
       }
     ],
     "hasMore": true
@@ -359,12 +359,12 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "code": "SUCCESS",
+  "code": "RESOURCE_CREATED",
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": {
     "fileId": 31,
     "uploadUrl": "https://storage.example.com/...",
-    "expiresAt": "2027-01-05T14:10:00"
+    "expiresAt": "2027-01-05T14:10:00+09:00"
   }
 }
 ```

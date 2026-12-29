@@ -9,6 +9,292 @@ JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. �
 | 홈 | 팀방 목록 | 초대 코드로 참여 | `F-HOM-003` |
 | 홈 | 알림함 | 알림 목록·이동 | `F-HOM-004` |
 
+> 초안입니다. 경로, 필드, 오류 코드는 구현 전에 확정합니다.
+
+## 공통 규칙
+
+- 모든 API는 로그인한 사용자만 호출합니다.
+- `201 Created` 응답의 `code`는 `RESOURCE_CREATED`입니다.
+- 시각은 `2027-01-05T14:00:00+09:00` 형식, 날짜는 `2027-01-05` 형식입니다.
+- 팀방은 마감일 + 7일이 지나면 종료됩니다. 종료된 팀방에는 참여할 수 없습니다.
+- 팀원 역할은 방장 `HOST`, 팀원 `MEMBER`입니다.
+- 초대 코드는 영문·숫자 8자리이며 조회·재발급은 [팀방 설정](team-settings.md)의 `F-SET-002`에서 다룹니다.
+
+## 내 팀방 목록 조회 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-HOM-001` |
+| Method · Path | `GET /api/v1/me/team-rooms` |
+| 설명 | 홈 화면에 표시할, 내가 참여 중인 팀방 목록을 조회합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+요청 본문과 경로·쿼리 파라미터가 없습니다.
+
+```http
+GET /api/v1/me/team-rooms HTTP/1.1
+Authorization: Bearer <access-token>
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `200 OK`
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `teamRooms` | `array` | 예 | 팀방 목록. 없으면 빈 배열 |
+| `teamRooms[].teamRoomId` | `integer` | 예 | 팀방 식별자 |
+| `teamRooms[].name` | `string` | 예 | 팀방 이름 |
+| `teamRooms[].courseName` | `string` | 예 | 강의명 |
+| `teamRooms[].template` | `string` | 예 | `CONTEST`, `SIDE_PROJECT`, `CLASS_PROJECT`. 아이콘 표시용 |
+| `teamRooms[].deadline` | `string` | 예 | 활동 마감일 |
+| `teamRooms[].dDay` | `integer` | 예 | 마감일까지 남은 일수. 지났으면 음수 |
+| `teamRooms[].closed` | `boolean` | 예 | 종료(마감일 + 7일 경과) 여부 |
+| `teamRooms[].myRole` | `string` | 예 | `HOST`, `MEMBER` |
+| `teamRooms[].unreadCount` | `integer` | 예 | 안 읽은 채팅 메시지 수 |
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "teamRooms": [
+      {
+        "teamRoomId": 3,
+        "name": "캡스톤 1조",
+        "courseName": "캡스톤디자인",
+        "template": "CLASS_PROJECT",
+        "deadline": "2027-01-15",
+        "dDay": 18,
+        "closed": false,
+        "myRole": "HOST",
+        "unreadCount": 12
+      },
+      {
+        "teamRoomId": 1,
+        "name": "공모전 A팀",
+        "courseName": "창업 공모전",
+        "template": "CONTEST",
+        "deadline": "2026-12-10",
+        "dDay": -18,
+        "closed": true,
+        "myRole": "MEMBER",
+        "unreadCount": 0
+      }
+    ]
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+
+### 동작 규칙
+
+- 지금 참여 중인 팀방만 반환합니다. 나갔거나 강퇴된 팀방은 빠집니다.
+- 진행 중인 팀방을 마감일이 가까운 순으로 먼저 놓고, 종료된 팀방은 맨 아래에 둡니다.
+- `unreadCount`는 내가 마지막으로 읽은 메시지 뒤의 메시지 수입니다. 99+ 표시는 프론트엔드가 합니다.
+- 팀방이 없으면 `teamRooms`가 빈 배열이고, 화면은 "아직 팀방이 없어요"를 표시합니다.
+- 알림함의 새 알림 표시는 [알림 목록 조회 API](#알림-목록-조회-api)의 `hasUnread`를 씁니다.
+
+## 팀방 만들기 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-HOM-002` |
+| Method · Path | `POST /api/v1/team-rooms` |
+| 설명 | 팀방을 만들고, 만든 사람을 방장으로 등록하고, 초대 코드를 발급합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
+| --- | --- | --- | --- | --- |
+| Body | `template` | `string` | 예 | `CONTEST`(공모전), `SIDE_PROJECT`(사이드 프로젝트), `CLASS_PROJECT`(수업 팀 프로젝트) |
+| Body | `name` | `string` | 예 | 팀방 이름. 1~50자 |
+| Body | `courseName` | `string` | 예 | 강의명. 1~50자 |
+| Body | `deadline` | `string` | 예 | 활동 마감일. 오늘 이후, 오늘부터 180일 이내 |
+
+```http
+POST /api/v1/team-rooms HTTP/1.1
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "template": "CLASS_PROJECT",
+  "name": "캡스톤 1조",
+  "courseName": "캡스톤디자인",
+  "deadline": "2027-01-15"
+}
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `201 Created`
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `teamRoomId` | `integer` | 예 | 만든 팀방 식별자 |
+| `inviteCode` | `string` | 예 | 초대 코드 |
+
+```json
+{
+  "success": true,
+  "code": "RESOURCE_CREATED",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "teamRoomId": 3,
+    "inviteCode": "AB12CD34"
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `400` | `INVALID_INPUT_VALUE` | 형식·길이 오류, 필수 입력 누락, 허용 범위를 벗어난 마감일 |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+
+### 동작 규칙
+
+- 만든 사람은 방장(`HOST`)이 됩니다.
+- 모든 팀방에서 겹치지 않는 초대 코드를 하나 발급합니다.
+- 팀 채팅방을 함께 만듭니다.
+- 미결 사항: 템플릿 3종은 기능명세서에만 있고 ERD, 기술명세서, Figma에는 없습니다. 템플릿을 둘지 기획에서 정합니다.
+- 미결 사항: Figma의 팀방 만들기 화면은 연락처가 없는 사용자에게 전화번호를 필수로 받습니다. [회원가입 API](auth.md#회원가입-api)에서 연락처를 받을지와 함께 정합니다.
+
+## 초대 코드로 팀방 확인 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-HOM-003` |
+| Method · Path | `GET /api/v1/team-rooms/invitations/{inviteCode}` |
+| 설명 | 참여하기 전에 초대 코드의 팀방 정보를 보여 줍니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
+| --- | --- | --- | --- | --- |
+| Path | `inviteCode` | `string` | 예 | 영문·숫자 8자리 초대 코드 |
+
+```http
+GET /api/v1/team-rooms/invitations/AB12CD34 HTTP/1.1
+Authorization: Bearer <access-token>
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `200 OK`
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `teamRoomId` | `integer` | 예 | 팀방 식별자 |
+| `name` | `string` | 예 | 팀방 이름 |
+| `courseName` | `string` | 예 | 강의명 |
+| `template` | `string` | 예 | 팀방 템플릿 |
+| `hostName` | `string` | 예 | 방장 이름 |
+| `memberCount` | `integer` | 예 | 방장을 포함한 현재 팀원 수 |
+| `alreadyJoined` | `boolean` | 예 | 내가 이미 참여 중인지 |
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "teamRoomId": 3,
+    "name": "캡스톤 1조",
+    "courseName": "캡스톤디자인",
+    "template": "CLASS_PROJECT",
+    "hostName": "유니",
+    "memberCount": 4,
+    "alreadyJoined": false
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+| `404` | `INVALID_INVITE_CODE` | 없는 코드, 재발급으로 만료된 코드, 삭제된 팀방의 코드 |
+| `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
+
+### 동작 규칙
+
+- 코드를 입력한 뒤의 팀방 확인 팝업과 초대 링크로 들어온 경우의 초대 모달에 씁니다.
+- 이미 참여 중이면 오류 대신 `alreadyJoined: true`로 응답하고, 프론트엔드는 해당 팀방으로 이동합니다.
+- 화면 문구는 `INVALID_INVITE_CODE`가 "유효하지 않은 초대 코드입니다", `TEAM_ROOM_CLOSED`가 "종료된 팀방이에요"입니다.
+
+## 초대 코드로 참여 API
+
+| 항목 | 내용 |
+| --- | --- |
+| Function-ID | `F-HOM-003` |
+| Method · Path | `POST /api/v1/team-rooms/join` |
+| 설명 | 초대 코드로 팀방에 팀원으로 참여합니다. |
+| 인증 · 권한 | 로그인한 본인 |
+
+### 요청
+
+| 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
+| --- | --- | --- | --- | --- |
+| Body | `inviteCode` | `string` | 예 | 영문·숫자 8자리 초대 코드 |
+
+```http
+POST /api/v1/team-rooms/join HTTP/1.1
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "inviteCode": "AB12CD34"
+}
+```
+
+### 성공 응답
+
+**HTTP 상태 코드** `201 Created`
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `teamRoomId` | `integer` | 예 | 참여한 팀방 식별자 |
+
+```json
+{
+  "success": true,
+  "code": "RESOURCE_CREATED",
+  "message": "요청이 성공적으로 처리되었습니다.",
+  "data": {
+    "teamRoomId": 3
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP 상태 | 오류 코드 | 발생 조건 |
+| --- | --- | --- |
+| `400` | `INVALID_INPUT_VALUE` | 코드 누락, 형식 오류 |
+| `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+| `404` | `INVALID_INVITE_CODE` | 유효하지 않은 코드 |
+| `409` | `ALREADY_TEAM_ROOM_MEMBER` | 이미 참여 중인 팀방 |
+| `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
+
+### 동작 규칙
+
+- 팀원(`MEMBER`)으로 참여하며, 참여 전 채팅은 모두 읽은 것으로 처리합니다.
+- 나갔거나 강퇴됐던 팀원도 다시 참여할 수 있습니다.
+- `ALREADY_TEAM_ROOM_MEMBER`는 `data`가 `null`이므로 프론트엔드는 [초대 코드로 팀방 확인 API](#초대-코드로-팀방-확인-api)의 `teamRoomId`로 이동합니다.
+
 > 아래 알림함 API는 초안입니다. 경로, 필드, 오류 코드는 구현 전에 확정합니다. 백엔드 기능 명세의 `F-NOT-004`에 해당합니다.
 
 ## 알림 목록 조회 API

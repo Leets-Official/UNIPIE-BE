@@ -66,7 +66,7 @@ JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. �
 | `role` | `object` | 아니요 | 선택한 역할의 `roleId`, `title`. 없으면 `null` |
 | `result` | `boolean` | 예 | 지금 그 역할의 결과물인지 |
 | `attachmentCount` | `integer` | 예 | 첨부 파일 수 |
-| `edited` | `boolean` | 예 | 수정됨 표시 여부 |
+| `edited` | `boolean` | 예 | 제목, 본문, 첨부를 수정한 적이 있는지 |
 | `createdAt` | `string` | 예 | 작성 시각 |
 
 ### 파일 업로드 순서
@@ -229,14 +229,14 @@ Authorization: Bearer <access-token>
 | `author` | `object` | 예 | 작성자. [사람 형식](#사람-형식) |
 | `mine` | `boolean` | 예 | 내가 쓴 글인지. `true`일 때만 [수정하기], [삭제]를 표시하고, 방장이면 [공지 고정]도 표시 |
 | `role` | `object` | 아니요 | 선택한 역할의 `roleId`, `title`. 없으면 `null` |
-| `result` | `boolean` | 예 | 지금 그 역할의 결과물인지. `true`면 "○○ 역할 완료 결과물"을 표시 |
+| `result` | `boolean` | 예 | 지금 그 역할의 결과물인지 |
 | `pinned` | `boolean` | 예 | 고정 공지인지 |
 | `attachments` | `array` | 예 | 첨부 파일 목록. 먼저 올린 순서, 없으면 빈 배열 |
 | `attachments[].fileId` | `integer` | 예 | 파일 식별자. 다운로드 주소를 받을 때 사용 |
 | `attachments[].originalName` | `string` | 예 | 파일 이름 |
 | `attachments[].contentType` | `string` | 예 | 파일 형식(MIME). 형식 아이콘은 파일 이름의 확장자로 정함 |
 | `attachments[].sizeBytes` | `integer` | 예 | 파일 크기(바이트) |
-| `edited` | `boolean` | 예 | 수정됨 표시 여부 |
+| `edited` | `boolean` | 예 | 제목, 본문, 첨부를 수정한 적이 있는지 |
 | `createdAt` | `string` | 예 | 작성 시각 |
 
 ```json
@@ -338,7 +338,7 @@ Content-Type: application/json
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_INPUT_VALUE` | 제목이나 본문 누락, 길이 초과, 같은 파일을 두 번 보냄, 허용하지 않는 필드 |
+| `400` | `INVALID_INPUT_VALUE` | 제목이나 본문 누락, 타입 오류, 길이 초과, 같은 파일을 두 번 보냄, 허용하지 않는 필드 |
 | `400` | `MISSING_REQUEST_BODY` | 본문이 비었거나 JSON이 아님 |
 | `400` | `TYPE_MISMATCH` | `teamRoomId`가 숫자가 아님 |
 | `400` | `ATTACHMENT_LIMIT_EXCEEDED` | 첨부 파일이 5개를 넘음 |
@@ -409,7 +409,7 @@ Content-Type: application/json
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_INPUT_VALUE` | 길이 초과, 바꿀 필드가 하나도 없음, `title`·`content`·`pinned`·`fileIds`가 `null`, 같은 파일을 두 번 보냄, 허용하지 않는 필드 |
+| `400` | `INVALID_INPUT_VALUE` | 타입 오류, 길이 초과, `title`·`content`·`pinned`·`fileIds`가 `null`, 같은 파일을 두 번 보냄, 허용하지 않는 필드 |
 | `400` | `MISSING_REQUEST_BODY` | 본문이 비었거나 JSON이 아님 |
 | `400` | `TYPE_MISMATCH` | `teamRoomId`, `postId`가 숫자가 아님 |
 | `400` | `ATTACHMENT_LIMIT_EXCEEDED` | 첨부 파일이 5개를 넘음 |
@@ -428,7 +428,7 @@ Content-Type: application/json
 
 ### 동작 규칙
 
-보내지 않은 필드는 그대로 둡니다. `null`은 `roleId`에만 보낼 수 있고, 연결을 해제한다는 뜻입니다.
+보내지 않은 필드는 그대로 둡니다. 빈 객체는 아무것도 바꾸지 않습니다. `null`은 `roleId`에만 보낼 수 있고, 연결을 해제한다는 뜻입니다.
 
 역할과 결과물은 수정한 뒤의 값으로 판단합니다.
 
@@ -442,7 +442,7 @@ Content-Type: application/json
 
 - 담당자인지는 다른 역할로 바꿀 때만, 방장인지는 고정 상태가 바뀔 때만 확인합니다. 담당자가 바뀐 뒤에도 원래 작성자는 글의 다른 내용을 고칠 수 있습니다.
 - `fileIds`에서 빠진 기존 첨부는 삭제하고, 그 크기만큼 팀방 용량을 돌려줍니다. 삭제한 파일은 되돌릴 수 없습니다.
-- 수정됨은 제목, 본문, 첨부가 실제로 바뀌었을 때만 표시합니다. 역할이나 공지만 바꾸면 표시하지 않습니다.
+- `edited`는 제목, 본문, 첨부가 실제로 바뀌었을 때만 `true`가 됩니다. 역할이나 공지만 바꾸면 그대로입니다.
 - 고정되지 않은 글을 `pinned: true`로 바꾸면 기존 고정이 풀리고 알림을 보냅니다. 이미 고정된 글에 다시 보내면 알림을 보내지 않습니다.
 - 같은 요청을 두 번 보내도 결과가 같습니다. 두 화면에서 동시에 수정하면 필드마다 나중에 처리된 값이 남습니다.
 - 미결 사항: 글을 수정해 역할을 바꾸거나 해제했을 때 역할의 상태. 기획에 없어 글 삭제와 같은 규칙을 썼습니다.
@@ -554,7 +554,7 @@ Content-Type: application/json
 
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
-| `400` | `INVALID_INPUT_VALUE` | 필수 입력 누락, 길이 초과, `source`가 다른 값, `sizeBytes`가 음수 |
+| `400` | `INVALID_INPUT_VALUE` | 필수 입력 누락, 타입 오류, 길이 초과, `source`가 다른 값, `sizeBytes`가 음수, 허용하지 않는 필드 |
 | `400` | `MISSING_REQUEST_BODY` | 본문이 비었거나 JSON이 아님 |
 | `400` | `TYPE_MISMATCH` | `teamRoomId`가 숫자가 아님 |
 | `400` | `UNSUPPORTED_FILE_TYPE` | 허용하지 않는 확장자이거나 확장자가 없음 |

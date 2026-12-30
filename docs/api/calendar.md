@@ -13,7 +13,7 @@ JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. �
 ## 공통 규칙
 
 - 모든 API는 로그인한 팀원만 호출합니다. 팀원이 아니면 대상이 없는 것처럼 `404`로 응답합니다.
-- 시각은 `2027-01-05T14:00:00` 형식, 날짜는 `2027-01-05` 형식입니다.
+- 시각은 `2027-01-05T14:00:00+09:00` 형식, 날짜는 `2027-01-05` 형식입니다.
 - 팀방이 종료(마감일 + 7일)되면 조회만 되고, 변경 요청은 `409 TEAM_ROOM_CLOSED`로 거부합니다.
 
 회의를 정하는 순서는 **일정 만들기 → 투표 만들기 → 가능 시간 입력 → 확정**입니다.
@@ -77,8 +77,8 @@ Authorization: Bearer <access-token>
         "title": "중간 점검 회의",
         "description": null,
         "location": "도서관 3층",
-        "startAt": "2027-01-05T14:00:00",
-        "endAt": "2027-01-05T15:00:00",
+        "startAt": "2027-01-05T14:00:00+09:00",
+        "endAt": "2027-01-05T15:00:00+09:00",
         "createdBy": 10
       }
     ],
@@ -97,6 +97,21 @@ Authorization: Bearer <access-token>
 | `400` | `INVALID_INPUT_VALUE` | 날짜가 없거나 형식·범위가 올바르지 않음 |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `404` | `TEAM_ROOM_NOT_FOUND` | 팀방이 없거나 팀원이 아님 |
+
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "to",
+      "reason": "조회 기간은 최대 62일까지 허용됩니다."
+    }
+  ]
+}
+```
 
 ### 동작 규칙
 
@@ -139,7 +154,7 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "code": "SUCCESS",
+  "code": "RESOURCE_CREATED",
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": { "eventId": 8 }
 }
@@ -153,6 +168,21 @@ Content-Type: application/json
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `404` | `TEAM_ROOM_NOT_FOUND` | 팀방이 없거나 팀원이 아님 |
 | `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
+
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "title",
+      "reason": "제목은 1자 이상 100자 이하여야 합니다."
+    }
+  ]
+}
+```
 
 ### 동작 규칙
 
@@ -187,7 +217,7 @@ Content-Type: application/json
   "candidateDates": ["2027-01-05", "2027-01-07"],
   "dayStartTime": "09:00",
   "dayEndTime": "18:00",
-  "deadlineAt": "2027-01-03T23:00:00",
+  "deadlineAt": "2027-01-03T23:00:00+09:00",
   "durationMinutes": 60
 }
 ```
@@ -199,7 +229,7 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "code": "SUCCESS",
+  "code": "RESOURCE_CREATED",
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": { "pollId": 2 }
 }
@@ -216,6 +246,15 @@ Content-Type: application/json
 | `409` | `POLL_ALREADY_EXISTS` | 이 일정에 이미 투표가 있음 |
 | `409` | `EVENT_ALREADY_SCHEDULED` | 이미 시각이 정해진 일정 |
 | `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
+
+```json
+{
+  "success": false,
+  "code": "POLL_ALREADY_EXISTS",
+  "message": "이 일정에 이미 진행 중인 투표가 있습니다.",
+  "data": null
+}
+```
 
 ### 동작 규칙
 
@@ -268,10 +307,10 @@ Authorization: Bearer <access-token>
     "pollId": 2,
     "eventId": 8,
     "status": "WAITING_CONFIRM",
-    "deadlineAt": "2027-01-03T23:00:00",
+    "deadlineAt": "2027-01-03T23:00:00+09:00",
     "durationMinutes": 60,
     "slots": [
-      { "timeSlotId": 101, "startAt": "2027-01-05T14:00:00", "availableCount": 4 }
+      { "timeSlotId": 101, "startAt": "2027-01-05T14:00:00+09:00", "availableCount": 4 }
     ],
     "participants": [
       { "userId": 10, "name": "유니", "voted": true }
@@ -281,8 +320,8 @@ Authorization: Bearer <access-token>
       {
         "rank": 1,
         "startTimeSlotId": 101,
-        "startAt": "2027-01-05T14:00:00",
-        "endAt": "2027-01-05T15:00:00",
+        "startAt": "2027-01-05T14:00:00+09:00",
+        "endAt": "2027-01-05T15:00:00+09:00",
         "availableCount": 4
       }
     ]
@@ -298,6 +337,15 @@ Authorization: Bearer <access-token>
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `404` | `POLL_NOT_FOUND` | 투표가 없거나 팀원이 아님 |
+
+```json
+{
+  "success": false,
+  "code": "POLL_NOT_FOUND",
+  "message": "투표를 찾을 수 없습니다.",
+  "data": null
+}
+```
 
 ### 동작 규칙
 
@@ -348,6 +396,21 @@ Content-Type: application/json
 | `409` | `POLL_CLOSED` | 확정된 투표 |
 | `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
 
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "timeSlotIds",
+      "reason": "중복되거나 유효하지 않은 시간 칸이 포함되어 있습니다."
+    }
+  ]
+}
+```
+
 ### 동작 규칙
 
 - 기존 선택을 지우고 새 선택을 저장하며, 투표 시각을 갱신합니다. 한 번에 성공하거나 모두 취소합니다.
@@ -390,8 +453,8 @@ Content-Type: application/json
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": {
     "eventId": 8,
-    "startAt": "2027-01-05T14:00:00",
-    "endAt": "2027-01-05T15:00:00"
+    "startAt": "2027-01-05T14:00:00+09:00",
+    "endAt": "2027-01-05T15:00:00+09:00"
   }
 }
 ```
@@ -406,6 +469,15 @@ Content-Type: application/json
 | `404` | `POLL_NOT_FOUND` | 투표가 없거나 팀원이 아님 |
 | `409` | `POLL_NOT_CONFIRMABLE` | `WAITING_CONFIRM` 상태가 아님 |
 | `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
+
+```json
+{
+  "success": false,
+  "code": "POLL_NOT_CONFIRMABLE",
+  "message": "확정할 수 없는 투표 상태입니다.",
+  "data": null
+}
+```
 
 ### 동작 규칙
 
@@ -446,6 +518,15 @@ Authorization: Bearer <access-token>
 | `404` | `POLL_NOT_FOUND` | 투표가 없거나 팀원이 아님 |
 | `409` | `POLL_CLOSED` | 이미 확정된 투표 |
 | `409` | `TEAM_ROOM_CLOSED` | 종료된 팀방 |
+
+```json
+{
+  "success": false,
+  "code": "POLL_CLOSED",
+  "message": "이미 확정된 투표는 취소할 수 없습니다.",
+  "data": null
+}
+```
 
 ### 동작 규칙
 

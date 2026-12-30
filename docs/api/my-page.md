@@ -64,6 +64,15 @@ Authorization: Bearer <access-token>
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 
+```json
+{
+  "success": false,
+  "code": "UNAUTHENTICATED",
+  "message": "유효한 인증 정보가 없습니다.",
+  "data": null
+}
+```
+
 ### 동작 규칙
 
 팀원의 프로필 조회는 별도 기능입니다.
@@ -107,6 +116,21 @@ Content-Type: application/json
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `400` | `INVALID_INPUT_VALUE` | 형식·타입 오류, `null`, 허용하지 않는 필드 |
+
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "contactPhone",
+      "reason": "올바른 전화번호 형식이 아닙니다."
+    }
+  ]
+}
+```
 
 ### 동작 규칙
 
@@ -156,7 +180,7 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "code": "SUCCESS",
+  "code": "RESOURCE_CREATED",
   "message": "요청이 성공적으로 처리되었습니다.",
   "data": {
     "inquiryId": 42
@@ -170,6 +194,21 @@ Content-Type: application/json
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `400` | `INVALID_INPUT_VALUE` | 필수 입력이 누락되거나 타입이 올바르지 않음 |
+
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "title",
+      "reason": "문의 제목은 필수입니다."
+    }
+  ]
+}
+```
 
 ### 동작 규칙
 
@@ -205,6 +244,15 @@ Authorization: Bearer <access-token>
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 
+```json
+{
+  "success": false,
+  "code": "UNAUTHENTICATED",
+  "message": "유효한 인증 정보가 없습니다.",
+  "data": null
+}
+```
+
 ### 동작 규칙
 
 현재 세션의 갱신 권한을 종료합니다. 토큰 전달 및 무효화 방식은 인증 명세에서 정합니다.
@@ -238,6 +286,15 @@ Authorization: Bearer <access-token>
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
+
+```json
+{
+  "success": false,
+  "code": "UNAUTHENTICATED",
+  "message": "유효한 인증 정보가 없습니다.",
+  "data": null
+}
+```
 
 ### 동작 규칙
 
@@ -285,6 +342,21 @@ Content-Type: application/json
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `400` | `INVALID_INPUT_VALUE` | 입력 조건 위반 |
 
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "platform",
+      "reason": "WEB, ANDROID, IOS 중 하나여야 합니다."
+    }
+  ]
+}
+```
+
 ### 동작 규칙
 
 - 같은 `token`을 다시 보내면 새로 만들지 않고 갱신합니다. 다른 계정의 것이었다면 지금 계정으로 옮깁니다.
@@ -327,6 +399,21 @@ Content-Type: application/json
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `400` | `INVALID_INPUT_VALUE` | `token`이 없음 |
+
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "token",
+      "reason": "푸시 토큰은 필수입니다."
+    }
+  ]
+}
+```
 
 ### 동작 규칙
 

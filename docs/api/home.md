@@ -64,7 +64,7 @@ Authorization: Bearer <access-token>
         "targetId": 12,
         "message": "새 공지가 등록됐어요.",
         "read": false,
-        "createdAt": "2027-01-05T14:00:00"
+        "createdAt": "2027-01-05T14:00:00+09:00"
       }
     ],
     "nextCursor": null
@@ -78,6 +78,21 @@ Authorization: Bearer <access-token>
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `400` | `INVALID_INPUT_VALUE` | `cursor` 또는 `size`가 허용 범위를 벗어남 |
+
+```json
+{
+  "success": false,
+  "code": "INVALID_INPUT_VALUE",
+  "message": "입력값이 올바르지 않습니다.",
+  "data": null,
+  "errors": [
+    {
+      "field": "size",
+      "reason": "1 이상 50 이하의 값이어야 합니다."
+    }
+  ]
+}
+```
 
 ### 동작 규칙
 
@@ -149,6 +164,15 @@ Authorization: Bearer <access-token>
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
 | `404` | `NOTIFICATION_NOT_FOUND` | 알림이 없거나 본인의 알림이 아님 |
+
+```json
+{
+  "success": false,
+  "code": "NOTIFICATION_NOT_FOUND",
+  "message": "알림을 찾을 수 없습니다.",
+  "data": null
+}
+```
 
 ### 동작 규칙
 

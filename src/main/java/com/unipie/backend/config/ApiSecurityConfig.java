@@ -25,6 +25,7 @@ public class ApiSecurityConfig {
                                 "/api/v1/me",
                                 "/api/v1/me/notifications/**",
                                 "/api/v1/me/push-subscriptions",
+                                "/api/v1/me/inquiries",
                                 "/api/v1/team-rooms/*/calendar-events",
                                 "/api/v1/calendar-events/*/meeting-poll",
                                 "/api/v1/meeting-polls/**")

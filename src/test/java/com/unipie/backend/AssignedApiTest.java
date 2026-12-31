@@ -319,6 +319,40 @@ class AssignedApiTest {
                 """, memberId, roomId, memberId);
     }
 
+    @Test
+    void registersAnInquiryForTheAuthenticatedMember() throws Exception {
+        createMember(61);
+        String path = "/api/v1/me/inquiries";
+        String request = """
+                {"title":"알림 문의","message":"채팅 알림이 오지 않습니다."}
+                """;
+
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        mvc.perform(post(path)
+                        .with(member(61))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":42,\"message\":\"문의 내용\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("title"));
+        String body = mvc.perform(post(path)
+                        .with(member(61))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("RESOURCE_CREATED"))
+                .andExpect(jsonPath("$.data.inquiryId").isNumber())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        long inquiryId = mapper.readTree(body).at("/data/inquiryId").asLong();
+        org.junit.jupiter.api.Assertions.assertEquals(
+                61L,
+                jdbc.queryForObject("SELECT member_id FROM inquiries WHERE inquiry_id = ?", Long.class, inquiryId));
+    }
+
     private void createMember(long memberId) {
         jdbc.update(
                 "INSERT INTO member (member_id, name, provider, chat_push_enabled) VALUES (?, '팀원', 'KAKAO', TRUE)",

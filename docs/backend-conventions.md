@@ -69,7 +69,8 @@
 
 ## 로깅
 
-- **SLF4J + Logback**을 사용하며 출력 포맷과 프로파일별 레벨은 [logback-spring.xml](../src/main/resources/logback-spring.xml)에서 관리합니다(`Asia/Seoul` ISO-8601 타임스탬프, `local` 프로파일 `com.unipie.backend` `DEBUG`, 기본·`prod` 프로파일 `INFO`, `prod` ANSI 색상 미사용).
+- **SLF4J + Logback**을 사용하며 출력 포맷과 프로파일별 레벨은 [logback-spring.xml](../src/main/resources/logback-spring.xml)에서 관리합니다(`Asia/Seoul` ISO-8601 타임스탬프, MDC `requestId`, `local` 프로파일 `com.unipie.backend` `DEBUG`, 기본·`prod` 프로파일 `INFO`, `prod` ANSI 색상 미사용).
+- 모든 API 요청은 [HttpRequestLoggingFilter.java](../src/main/java/com/unipie/backend/config/HttpRequestLoggingFilter.java)에서 `X-Request-Id` 발급·검증, MDC `requestId` 전파·정리, 상태별 액세스 로그(`2xx/3xx` `INFO`, `4xx` `WARN`, `5xx` `ERROR`)를 자동 기록합니다(쿼리스트링·인증 헤더·본문은 기록하지 않음).
 - 애플리케이션 코드는 `private static final Logger` (`org.slf4j.Logger`, `LoggerFactory.getLogger(현재클래스.class)`)만 사용하며 Logback·Log4j·Commons Logging·JBoss Logging·`java.util.logging`·표준 스트림(`System.out`/`err`)·`printStackTrace()`를 직접 사용하지 않습니다.
 - 문자열 연결 대신 SLF4J `{}` 플레이스홀더를 사용합니다.
 - 로그 레벨 기준:

@@ -57,7 +57,7 @@ class LogbackConfigTest {
         assertThat(loggingSystem.getLoggerConfiguration(APP_LOGGER).getEffectiveLevel())
                 .isEqualTo(expectedAppLevel);
         String pattern = consoleEncoderPattern();
-        assertThat(pattern).contains("Asia/Seoul");
+        assertThat(pattern).contains("Asia/Seoul").contains("%X{requestId:--}");
         if (expectColor) {
             assertThat(pattern).contains("%clr(");
         } else {

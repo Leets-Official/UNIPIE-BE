@@ -38,6 +38,12 @@ Fill in the overview, changes, verification results, and `Merge Danger`. Set `Do
 
 두 브랜치 모두 병합 전에 `build`와 `conventions`가 통과해야 합니다. GitHub Actions는 두 브랜치 대상 PR에 두 검사를 실행하고, 각 브랜치가 업데이트되면 Gradle 빌드를 다시 실행합니다.
 
+### 리뷰 요청
+
+대상 브랜치에 [CODEOWNERS](../.github/CODEOWNERS)가 있으면 GitHub가 백엔드 팀원에게 새 PR 리뷰를 요청합니다. 초안 PR은 리뷰 준비 완료로 전환할 때 요청합니다. 팀원이 바뀌면 README의 백엔드 팀원 목록과 CODEOWNERS를 함께 갱신합니다.
+
+같은 저장소에서 `main` 또는 `develop`으로 여는 새 PR에 담당자가 비어 있으면 작성자를 담당자로 지정합니다.
+
 ### 저장소 설정
 
 - `main`에서 `develop`을 생성하고 두 브랜치 대상 PR에서 `build`와 `conventions`가 실행되도록 GitHub Actions를 설정합니다.

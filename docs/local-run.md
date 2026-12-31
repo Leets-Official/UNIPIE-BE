@@ -44,6 +44,14 @@ export DB_PASSWORD='로컬_비밀번호'
 
 `.env`에는 각자의 로컬 접속 정보가 들어가므로 Git에 추가하지 않습니다.
 
+## DB 통합 테스트 실행
+
+알림함·캘린더·마이페이지 HTTP 통합 테스트는 별도 테스트용 빈 MySQL 데이터베이스에서 실행합니다. 테스트용 DB 접속 정보를 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`에 설정한 뒤 실행하면 Flyway가 스키마를 생성하고 테스트가 데이터를 등록합니다.
+
+```bash
+UNIPIE_API_TEST_DB=true ./gradlew test --tests '*AssignedApiTest'
+```
+
 ## Swagger 확인과 실행 오류 해결
 
 - 앱 기동 후 [Swagger UI](http://localhost:8080/swagger-ui.html)에서 API 목록을, [OpenAPI JSON](http://localhost:8080/v3/api-docs)에서 생성된 명세를 확인합니다.

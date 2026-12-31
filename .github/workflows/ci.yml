@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
           cache-provider: basic
       - name: 빌드 및 검사
         env:
-          DB_URL: 'jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/unipie_test?allowPublicKeyRetrieval=true&sslMode=DISABLED'
+          DB_URL: "jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports['3306'] }}/unipie_test?allowPublicKeyRetrieval=true&sslMode=DISABLED"
           DB_USERNAME: unipie
           DB_PASSWORD: test-app
           UNIPIE_API_TEST_DB: 'true'

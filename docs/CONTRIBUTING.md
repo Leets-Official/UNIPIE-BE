@@ -1,45 +1,36 @@
-# Contributing
+# 기여 가이드
 
 ## 브랜치 전략
 
-- **일반 작업**은 최신 `develop`에서 `feat/12-team-invite`, `fix/login-error` 같은 브랜치를 만들어 진행하고, `develop`으로 PR을 올립니다. 팀에서 추적할 작업은 GitHub 이슈에 등록합니다.
-- **운영 배포**는 `develop`에 통합한 변경을 스테이징에서 검증한 뒤 `develop`에서 `main`으로 PR을 올려 진행합니다.
-- **운영 긴급 수정**은 최신 `main`에서 `hotfix/*`를 분기해 `main`으로 PR을 올립니다. 병합 후 `main`에서 `develop`으로 동기화 PR을 올려 수정 사항을 반영합니다.
+- **일반 작업**: 최신 `develop`에서 `feat/12-team-invite`, `fix/login-error`, `chore/quality-rules`처럼 작업 브랜치를 분기하고 `develop`으로 PR을 올립니다. 추적할 작업은 GitHub 이슈에 등록합니다.
+- **운영 배포**: `develop`에 통합해 스테이징에서 검증한 뒤 `develop`에서 `main`으로 PR을 올립니다.
+- **운영 긴급 수정**: 최신 `main`에서 `hotfix/*`를 분기해 `main`으로 PR을 올리고, 병합 후 `main`에서 `develop`으로 동기화 PR을 올립니다.
 
 ## 로컬 검증
 
-See the [README](../README.md) for Java and MySQL setup. Keep credentials out of commits.
+Java 21·MySQL 준비는 [로컬 실행 가이드](local-run.md)를 참고합니다. 자격 증명과 비밀값은 커밋하지 않고 환경 변수로 주입합니다.
 
 ```sh
 ./gradlew spotlessApply
 ./gradlew build
 ```
 
-Run checks relevant to your changes and record the results in the PR.
+변경과 관련된 검증을 실행하고 결과를 PR에 기록합니다.
 
-## Commits
+## 커밋
 
-Use the [commit template](../.gitmessage.txt) and Conventional Commits. Write the type and optional scope in English and the description in Korean. Example: `feat(team): 팀방 초대 기능 추가`.
+[커밋 템플릿](../.gitmessage.txt)과 Conventional Commits를 따릅니다. `type`과 선택적 `scope`는 영문, 설명은 한국어로 간결하게 작성합니다(예: `feat(team): 팀방 초대 기능 추가`). 필요하면 본문에 변경 이유를, 꼬리말에 이슈 번호를 적습니다.
 
-Keep the subject short. Use the optional body for what changed and why, and the footer for issue references.
-
-With Node.js 24, install the hook and enable the template once per clone.
+클론당 1회 Node.js 24 환경에서 커밋 훅과 템플릿을 활성화합니다.
 
 ```sh
 npm install
 git config --local commit.template .gitmessage.txt
 ```
 
-## Pull requests
+## Pull Request
 
-`develop`과 `main`에는 PR을 통해 병합합니다. PR 제목은 커밋과 같은 형식을 사용합니다. CLI나 에이전트로 작성할 때도 [PR 템플릿](../.github/pull_request_template.md)을 따릅니다.
-
-Fill in the overview, changes, verification results, and `Merge Danger`. Set `Door` to `two-way` for easy rollbacks or `one-way` for hard-to-reverse changes. Summarize the affected area under `Blast Radius`. Call out API and database migration changes. Use `Closes #123` to close a linked issue on merge.
-
-두 브랜치 모두 병합 전에 `build`와 `conventions`가 통과해야 합니다. 현재 GitHub Actions는 `main` 대상 PR에 두 검사를 실행하고, `main`이 업데이트되면 Gradle 빌드를 다시 실행합니다.
-
-### 저장소 설정
-
-- `main`에서 `develop`을 생성하고 두 브랜치 대상 PR에서 `build`와 `conventions`가 실행되도록 GitHub Actions를 설정합니다.
-- 두 브랜치에 직접 푸시를 제한하고 PR과 두 CI 체크를 필수로 설정합니다.
-- 스테이징 배포는 `develop`에, 운영 배포는 `main`에 연결합니다.
+- `develop`과 `main`은 PR로만 병합하며, 병합 전 `build`와 `conventions` CI 체크를 모두 통과해야 합니다.
+- PR 제목은 커밋과 같은 Conventional Commits 형식을 사용합니다.
+- CLI나 에이전트로 PR을 열 때도 [PR 템플릿](../.github/pull_request_template.md)의 필수 항목(개요, 변경 사항, 검증 결과, `Merge Danger`의 `Door`(`two-way`/`one-way`)·`Blast Radius`, API·DB 마이그레이션 여부, 연계 이슈 `Closes #123`)을 빠짐없이 작성합니다.
+- 백엔드 팀원이 바뀌면 [README.md](../README.md)의 팀원 목록과 [CODEOWNERS](../.github/CODEOWNERS)를 함께 갱신합니다.

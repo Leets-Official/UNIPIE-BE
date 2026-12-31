@@ -10,7 +10,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 record PollSlotRange(List<LocalDate> dates, LocalTime start, LocalTime end) {
@@ -47,21 +46,6 @@ record PollSlotRange(List<LocalDate> dates, LocalTime start, LocalTime end) {
                 .flatMap(date -> Stream.iterate(
                                 start, time -> time.isBefore(end), time -> time.plusMinutes(MeetingPoll.SLOT_MINUTES))
                         .map(time -> new TimeSlot(pollId, date.atTime(time))))
-                .toList();
-    }
-
-    static List<TimeSlot> window(MeetingPoll poll, TimeSlot first, Map<LocalDateTime, TimeSlot> byStart) {
-        int interval = poll.getSlotIntervalMinutes();
-        int size = poll.getDurationMinutes() / interval;
-        LocalDateTime startAt = first.getStartAt();
-        if (!startAt.toLocalDate()
-                .equals(startAt.plusMinutes(poll.getDurationMinutes() - 1L).toLocalDate())) {
-            return List.of();
-        }
-        return Stream.iterate(startAt, start -> start.plusMinutes(interval))
-                .limit(size)
-                .map(byStart::get)
-                .filter(java.util.Objects::nonNull)
                 .toList();
     }
 }

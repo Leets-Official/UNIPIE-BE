@@ -1,69 +1,61 @@
 package com.unipie.backend.calendar.service;
 
 import com.unipie.backend.calendar.dto.PollResponse.Recommendation;
-import com.unipie.backend.calendar.entity.MeetingPoll;
-import com.unipie.backend.calendar.entity.TimeSlot;
+import com.unipie.backend.calendar.service.PollMeetingWindows.Window;
 import com.unipie.backend.config.TimeConfig;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 final class PollRecommendations {
     private static final int LIMIT = 3;
 
     private PollRecommendations() {}
 
-    static List<Recommendation> calculate(
-            MeetingPoll poll,
-            List<TimeSlot> slots,
-            Map<LocalDateTime, TimeSlot> byStart,
-            Map<Long, Set<Long>> votersBySlot) {
-        int size = poll.getDurationMinutes() / poll.getSlotIntervalMinutes();
-        List<Candidate> candidates = new ArrayList<>();
-        for (TimeSlot slot : slots) {
-            var window = PollSlotRange.window(poll, slot, byStart);
-            if (window.size() != size) {
-                continue;
-            }
-            int count = countAvailableVoters(window, votersBySlot);
-            if (count > 0) {
-                candidates.add(new Candidate(
-                        slot.getId(),
-                        slot.getStartAt().atOffset(TimeConfig.API_OFFSET),
-                        slot.getStartAt().plusMinutes(poll.getDurationMinutes()).atOffset(TimeConfig.API_OFFSET),
-                        count));
-            }
-        }
-        candidates.sort(Comparator.comparingInt(Candidate::count).reversed().thenComparing(Candidate::start));
-        List<Recommendation> result = new ArrayList<>();
+    static List<Recommendation> calculate(PollMeetingWindows windows, Map<Long, Set<Long>> votersBySlot) {
+        var candidates = windows.completeWindows()
+                .map(window -> new Candidate(window, countAvailableVoters(window, votersBySlot)))
+                .filter(candidate -> candidate.count() > 0)
+                .sorted(Comparator.comparingInt(Candidate::count)
+                        .reversed()
+                        .thenComparing(candidate -> candidate.window().startAt()))
+                .toList();
+
+        List<Candidate> selected = new ArrayList<>();
         for (Candidate candidate : candidates) {
-            if (result.size() == LIMIT) {
+            if (selected.size() == LIMIT) {
                 break;
             }
-            if (result.stream()
-                    .noneMatch(other -> candidate.start().isBefore(other.endAt())
-                            && candidate.end().isAfter(other.startAt()))) {
-                result.add(new Recommendation(
-                        result.size() + 1, candidate.slotId(), candidate.start(), candidate.end(), candidate.count()));
+            if (selected.stream().noneMatch(other -> candidate.window().overlaps(other.window()))) {
+                selected.add(candidate);
             }
         }
-        return List.copyOf(result);
+        return IntStream.range(0, selected.size())
+                .mapToObj(index -> selected.get(index).toRecommendation(index + 1))
+                .toList();
     }
 
-    private static int countAvailableVoters(List<TimeSlot> window, Map<Long, Set<Long>> votersBySlot) {
-        Set<Long> firstVoters = votersBySlot.getOrDefault(window.getFirst().getId(), Set.of());
+    private static int countAvailableVoters(Window window, Map<Long, Set<Long>> votersBySlot) {
+        Set<Long> firstVoters = votersBySlot.getOrDefault(window.startSlotId(), Set.of());
         return (int) firstVoters.stream()
-                .filter(voter -> window.stream()
+                .filter(voter -> window.slotIds().stream()
                         .skip(1)
-                        .allMatch(slot -> votersBySlot
-                                .getOrDefault(slot.getId(), Set.of())
-                                .contains(voter)))
+                        .allMatch(slotId ->
+                                votersBySlot.getOrDefault(slotId, Set.of()).contains(voter)))
                 .count();
     }
 
-    private record Candidate(long slotId, OffsetDateTime start, OffsetDateTime end, int count) {}
+    private record Candidate(Window window, int count) {
+        Recommendation toRecommendation(int rank) {
+            return new Recommendation(
+                    rank,
+                    window.startSlotId(),
+                    window.startAt().atOffset(TimeConfig.API_OFFSET),
+                    window.endAt().atOffset(TimeConfig.API_OFFSET),
+                    count);
+        }
+    }
 }

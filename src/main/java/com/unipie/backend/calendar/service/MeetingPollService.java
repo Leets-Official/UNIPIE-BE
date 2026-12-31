@@ -7,7 +7,6 @@ import com.unipie.backend.calendar.entity.Availability;
 import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.entity.MeetingPoll;
 import com.unipie.backend.calendar.entity.PollParticipant;
-import com.unipie.backend.calendar.entity.TimeSlot;
 import com.unipie.backend.calendar.repository.AvailabilityRepository;
 import com.unipie.backend.calendar.repository.CalendarEventRepository;
 import com.unipie.backend.calendar.repository.MeetingPollRepository;
@@ -22,7 +21,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -122,7 +120,7 @@ public class MeetingPollService {
                                 person.getMemberId(), person.getName(), person.getVotedAt() != null))
                         .toList(),
                 mySlots,
-                PollRecommendations.calculate(poll, pollSlots, indexByStart(pollSlots), votersBySlot));
+                PollRecommendations.calculate(new PollMeetingWindows(poll, pollSlots), votersBySlot));
     }
 
     @Transactional
@@ -154,18 +152,14 @@ public class MeetingPollService {
         requireCreator(event, memberId);
         poll.confirm(now);
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
-        var first = pollSlots.stream()
-                .filter(slot -> slot.getId() == slotId)
-                .findFirst()
+        var window = new PollMeetingWindows(poll, pollSlots)
+                .startingAt(slotId)
                 .orElseThrow(ApiError.INVALID_INPUT_VALUE::exception);
-        if (PollSlotRange.window(poll, first, indexByStart(pollSlots)).size()
-                != poll.getDurationMinutes() / poll.getSlotIntervalMinutes()) {
-            throw ApiError.INVALID_INPUT_VALUE.exception();
-        }
-        var end = first.getStartAt().plusMinutes(poll.getDurationMinutes());
-        event.schedule(first.getStartAt(), end, now);
+        event.schedule(window.startAt(), window.endAt(), now);
         return new CalendarResponse.Confirmed(
-                event.getId(), first.getStartAt().atOffset(TimeConfig.API_OFFSET), end.atOffset(TimeConfig.API_OFFSET));
+                event.getId(),
+                window.startAt().atOffset(TimeConfig.API_OFFSET),
+                window.endAt().atOffset(TimeConfig.API_OFFSET));
     }
 
     @Transactional
@@ -201,9 +195,5 @@ public class MeetingPollService {
                 .closedAt(now)) {
             throw ApiError.TEAM_ROOM_CLOSED.exception();
         }
-    }
-
-    private Map<LocalDateTime, TimeSlot> indexByStart(List<TimeSlot> pollSlots) {
-        return pollSlots.stream().collect(Collectors.toMap(TimeSlot::getStartAt, Function.identity()));
     }
 }

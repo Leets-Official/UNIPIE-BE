@@ -1,6 +1,8 @@
 package com.unipie.backend.notification.dto;
 
-import java.time.LocalDateTime;
+import com.unipie.backend.notification.entity.Notification;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 public record NotificationResponse(boolean hasUnread, List<Item> notifications, Long nextCursor) {
@@ -11,7 +13,22 @@ public record NotificationResponse(boolean hasUnread, List<Item> notifications, 
             Long targetId,
             String message,
             boolean read,
-            LocalDateTime createdAt) {}
+            OffsetDateTime createdAt) {
+        public static Item from(Notification notification, ZoneId zone) {
+            return new Item(
+                    notification.getId(),
+                    notification.getType(),
+                    notification.getRoomId(),
+                    notification.getTargetId(),
+                    notification.getMessage(),
+                    notification.isRead(),
+                    notification.getCreatedAt().atZone(zone).toOffsetDateTime());
+        }
+    }
 
-    public record Read(String type, long teamRoomId, Long targetId) {}
+    public record Read(String type, long teamRoomId, Long targetId) {
+        public static Read from(Notification notification) {
+            return new Read(notification.getType(), notification.getRoomId(), notification.getTargetId());
+        }
+    }
 }

@@ -13,7 +13,8 @@ public enum ApiError {
     EVENT_ALREADY_SCHEDULED(409, "이미 시각이 정해진 일정입니다."),
     POLL_ALREADY_EXISTS(409, "이 일정에 이미 투표가 있습니다."),
     POLL_CLOSED(409, "이미 확정된 투표입니다."),
-    POLL_NOT_CONFIRMABLE(409, "확정 가능한 투표가 아닙니다.");
+    POLL_NOT_CONFIRMABLE(409, "확정 가능한 투표가 아닙니다."),
+    INTERNAL_ERROR(500, "요청을 처리하는 중 오류가 발생했습니다.");
 
     private final int status;
     private final String message;

@@ -59,7 +59,7 @@ public class MeetingPollService {
         var event = events.lockById(eventId).orElseThrow(ApiError.EVENT_NOT_FOUND::exception);
         var now = LocalDateTime.now(clock);
         requireWritableRoom(event, memberId, now, ApiError.EVENT_NOT_FOUND);
-        event.requireCreator(memberId);
+        requireCreator(event, memberId);
         if (event.scheduled()) {
             throw ApiError.EVENT_ALREADY_SCHEDULED.exception();
         }
@@ -150,7 +150,7 @@ public class MeetingPollService {
         var event = findPollEvent(poll);
         var now = LocalDateTime.now(clock);
         requireWritableRoom(event, memberId, now, ApiError.POLL_NOT_FOUND);
-        event.requireCreator(memberId);
+        requireCreator(event, memberId);
         poll.confirm(now);
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
         var first = pollSlots.stream()
@@ -171,12 +171,18 @@ public class MeetingPollService {
         var poll = lockPoll(pollId);
         var event = findPollEvent(poll);
         requireWritableRoom(event, memberId, LocalDateTime.now(clock), ApiError.POLL_NOT_FOUND);
-        event.requireCreator(memberId);
+        requireCreator(event, memberId);
         poll.requireOpen();
         if (event.scheduled()) {
             throw ApiError.POLL_CLOSED.exception();
         }
         events.delete(event);
+    }
+
+    private void requireCreator(CalendarEvent event, long memberId) {
+        if (event.getCreatedBy() != memberId) {
+            throw ApiError.NOT_EVENT_CREATOR.exception();
+        }
     }
 
     private MeetingPoll lockPoll(long pollId) {

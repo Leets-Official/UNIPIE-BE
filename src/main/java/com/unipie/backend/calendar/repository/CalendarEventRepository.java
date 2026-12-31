@@ -10,8 +10,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface CalendarEventRepository extends JpaRepository<CalendarEvent, Long> {
-    List<CalendarEvent> findByRoomIdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
-            long roomId, LocalDateTime endExclusive, LocalDateTime startInclusive);
+    List<CalendarEvent> findByRoomIdAndStartAtLessThanEqualAndEndAtGreaterThanOrderByStartAtAscIdAsc(
+            long roomId, LocalDateTime endInclusive, LocalDateTime startInclusive);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM CalendarEvent e WHERE e.id = :id")

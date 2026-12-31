@@ -2,9 +2,12 @@ package com.unipie.backend.config;
 
 import com.unipie.backend.error.ApiError;
 import com.unipie.backend.error.ApiResponse;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -25,23 +28,23 @@ public class ApiSecurityConfig {
                                 "/api/v1/team-rooms/*/calendar-events",
                                 "/api/v1/calendar-events/*/meeting-poll",
                                 "/api/v1/meeting-polls/**")
-                        .access((authentication, context) ->
-                                new org.springframework.security.authorization.AuthorizationDecision(
-                                        authentication.get().getPrincipal() instanceof Long memberId && memberId > 0))
+                        .access((authentication, context) -> {
+                            var current = authentication.get();
+                            return new AuthorizationDecision(current.isAuthenticated()
+                                    && current.getPrincipal() instanceof Long memberId
+                                    && memberId > 0);
+                        })
                         .anyRequest()
                         .permitAll())
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
-                            response.setStatus(ApiError.UNAUTHENTICATED.getStatus());
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            mapper.writeValue(
-                                    response.getOutputStream(), ApiResponse.failure(ApiError.UNAUTHENTICATED));
-                        })
-                        .accessDeniedHandler((request, response, exception) -> {
-                            response.setStatus(ApiError.UNAUTHENTICATED.getStatus());
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            mapper.writeValue(
-                                    response.getOutputStream(), ApiResponse.failure(ApiError.UNAUTHENTICATED));
-                        }))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                                (request, response, exception) -> writeUnauthenticated(response, mapper))
+                        .accessDeniedHandler((request, response, exception) -> writeUnauthenticated(response, mapper)))
                 .build();
+    }
+
+    private void writeUnauthenticated(HttpServletResponse response, ObjectMapper mapper) throws IOException {
+        response.setStatus(ApiError.UNAUTHENTICATED.getStatus());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        mapper.writeValue(response.getOutputStream(), ApiResponse.failure(ApiError.UNAUTHENTICATED));
     }
 }

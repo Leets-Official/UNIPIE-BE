@@ -350,7 +350,7 @@ Authorization: Bearer <access-token>
         "targetId": 12,
         "message": "새 공지가 등록됐어요.",
         "read": false,
-        "createdAt": "2027-01-05T14:00:00"
+        "createdAt": "2027-01-05T14:00:00+09:00"
       }
     ],
     "nextCursor": null

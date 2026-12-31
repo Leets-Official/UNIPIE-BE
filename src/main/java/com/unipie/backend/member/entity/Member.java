@@ -1,6 +1,5 @@
 package com.unipie.backend.member.entity;
 
-import com.unipie.backend.member.dto.ProfileResponse;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -21,8 +20,24 @@ public class Member {
 
     protected Member() {}
 
-    public ProfileResponse toProfile() {
-        return new ProfileResponse(name, university, department, phone, chatPushEnabled);
+    public String getName() {
+        return name;
+    }
+
+    public String getUniversity() {
+        return university;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public boolean isChatPushEnabled() {
+        return chatPushEnabled;
     }
 
     public void changePhone(String contactPhone) {

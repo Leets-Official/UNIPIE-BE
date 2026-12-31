@@ -83,6 +83,10 @@ public class MeetingPoll {
     }
 
     public Status statusAt(LocalDateTime now) {
+        return effectiveStatus(status, deadlineAt, now);
+    }
+
+    public static Status effectiveStatus(Status status, LocalDateTime deadlineAt, LocalDateTime now) {
         if (status == Status.COLLECTING && !now.isBefore(deadlineAt)) {
             return Status.WAITING_CONFIRM;
         }

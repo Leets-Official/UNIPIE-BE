@@ -18,8 +18,8 @@ public class MemberService {
     @Transactional(readOnly = true)
     public ProfileResponse profile(long memberId) {
         return members.findByMemberIdAndDeletedAtIsNull(memberId)
-                .orElseThrow(ApiError.UNAUTHENTICATED::exception)
-                .toProfile();
+                .map(ProfileResponse::from)
+                .orElseThrow(ApiError.UNAUTHENTICATED::exception);
     }
 
     @Transactional

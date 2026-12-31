@@ -1,5 +1,6 @@
 package com.unipie.backend.calendar.dto;
 
+import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.entity.MeetingPoll;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,7 +18,18 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
             String location,
             LocalDateTime startAt,
             LocalDateTime endAt,
-            long createdBy) {}
+            long createdBy) {
+        public static Event from(CalendarEvent event) {
+            return new Event(
+                    event.getId(),
+                    event.getTitle(),
+                    event.getDescription(),
+                    event.getLocation(),
+                    event.getStartAt(),
+                    event.getEndAt(),
+                    event.getCreatedBy());
+        }
+    }
 
     public record PollingEvent(long eventId, long pollId, String title, MeetingPoll.Status status) {}
 

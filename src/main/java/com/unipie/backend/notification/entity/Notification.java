@@ -1,7 +1,5 @@
 package com.unipie.backend.notification.entity;
 
-import com.unipie.backend.notification.dto.NotificationResponse.Item;
-import com.unipie.backend.notification.dto.NotificationResponse.Read;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -35,17 +33,29 @@ public class Notification {
         return createdAt;
     }
 
-    public Item toItem() {
-        return new Item(id, type, roomId, targetId, message, readAt != null, createdAt);
+    public String getType() {
+        return type;
+    }
+
+    public long getRoomId() {
+        return roomId;
+    }
+
+    public Long getTargetId() {
+        return targetId;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public boolean isRead() {
+        return readAt != null;
     }
 
     public void markRead(LocalDateTime now) {
         if (readAt == null) {
             readAt = now;
         }
-    }
-
-    public Read toReadResponse() {
-        return new Read(type, roomId, targetId);
     }
 }

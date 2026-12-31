@@ -38,6 +38,13 @@ class AssignedApiTest {
     private ObjectMapper mapper;
 
     @Test
+    void rejectsRequestsWithoutAnAuthenticatedMemberPrincipal() throws Exception {
+        mvc.perform(get("/api/v1/me/notifications").header("Authorization", "Bearer 1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
     void showsOnlyOwnNotificationsAndTracksUnreadAcrossPages() throws Exception {
         jdbc.update("""
                 INSERT INTO notifications (notification_id, rooms_id, member_id, type, message, created_at, read_at)
@@ -50,8 +57,28 @@ class AssignedApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.notifications.length()").value(1))
                 .andExpect(jsonPath("$.data.notifications[0].notificationId").value(102))
+                .andExpect(jsonPath("$.data.notifications[0].createdAt").value("2027-01-01T14:00:00+09:00"))
                 .andExpect(jsonPath("$.data.nextCursor").value(102))
                 .andExpect(jsonPath("$.data.hasUnread").value(true));
+    }
+
+    @Test
+    void onlyTheOwnerCanReadANotificationAndRepeatedReadsAreStable() throws Exception {
+        jdbc.update("""
+                INSERT INTO notifications (notification_id, rooms_id, member_id, type, target_id, message, created_at)
+                VALUES (201, 9, 14, 'NOTICE_CREATED', 10, '새 공지', '2027-01-01 14:00:00')
+                """);
+        String readPath = "/api/v1/me/notifications/201/read";
+        mvc.perform(patch(readPath).with(member(15))).andExpect(status().isNotFound());
+        mvc.perform(patch(readPath).with(member(14)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.type").value("NOTICE_CREATED"))
+                .andExpect(jsonPath("$.data.targetId").value(10));
+        mvc.perform(patch(readPath).with(member(14))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/notifications").with(member(14)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.hasUnread").value(false))
+                .andExpect(jsonPath("$.data.notifications[0].read").value(true));
     }
 
     @Test
@@ -123,6 +150,7 @@ class AssignedApiTest {
 
     @Test
     void showsScheduledEventsAndRoleDeadlinesOnlyToTeamMembers() throws Exception {
+        String calendarPath = "/api/v1/team-rooms/31/calendar-events";
         createMember(31);
         createTeamRoom(31, 31);
         jdbc.update("""
@@ -130,7 +158,14 @@ class AssignedApiTest {
                 VALUES (31, '발표 준비', '2027-03-01', '2027-03-02', NOW(), NOW(), 31)
                 """);
 
-        mvc.perform(post("/api/v1/team-rooms/31/calendar-events")
+        mvc.perform(post(calendarPath)
+                        .with(member(31))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("title"));
+
+        mvc.perform(post(calendarPath)
                         .with(member(31))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -138,7 +173,7 @@ class AssignedApiTest {
                                 """))
                 .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/v1/team-rooms/31/calendar-events")
+        mvc.perform(get(calendarPath)
                         .with(member(31))
                         .param("from", "2027-03-01")
                         .param("to", "2027-03-03"))
@@ -146,7 +181,7 @@ class AssignedApiTest {
                 .andExpect(jsonPath("$.data.events[0].title").value("회의"))
                 .andExpect(jsonPath("$.data.roleDeadlines[0].dueDate").value("2027-03-02"));
 
-        mvc.perform(get("/api/v1/team-rooms/31/calendar-events")
+        mvc.perform(get(calendarPath)
                         .with(member(99))
                         .param("from", "2027-03-01")
                         .param("to", "2027-03-03"))

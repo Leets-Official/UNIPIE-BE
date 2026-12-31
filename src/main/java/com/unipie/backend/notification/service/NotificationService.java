@@ -2,6 +2,8 @@ package com.unipie.backend.notification.service;
 
 import com.unipie.backend.error.ApiError;
 import com.unipie.backend.notification.dto.NotificationResponse;
+import com.unipie.backend.notification.dto.NotificationResponse.Item;
+import com.unipie.backend.notification.dto.NotificationResponse.Read;
 import com.unipie.backend.notification.entity.Notification;
 import com.unipie.backend.notification.repository.NotificationRepository;
 import java.time.Clock;
@@ -39,7 +41,10 @@ public class NotificationService {
         Long nextCursor = rows.size() > size ? rows.get(size - 1).getId() : null;
         return new NotificationResponse(
                 repository.existsByMemberIdAndReadAtIsNull(memberId),
-                rows.stream().limit(size).map(Notification::toItem).toList(),
+                rows.stream()
+                        .limit(size)
+                        .map(notification -> Item.from(notification, clock.getZone()))
+                        .toList(),
                 nextCursor);
     }
 
@@ -49,6 +54,6 @@ public class NotificationService {
                 .findOwnedForUpdate(notificationId, memberId)
                 .orElseThrow(ApiError.NOTIFICATION_NOT_FOUND::exception);
         notification.markRead(LocalDateTime.now(clock));
-        return notification.toReadResponse();
+        return Read.from(notification);
     }
 }

@@ -25,6 +25,7 @@ record PollSlotRange(List<LocalDate> dates, LocalTime start, LocalTime end) {
                 || duration > Duration.between(start, end).toMinutes()
                 || !input.deadlineAt().isAfter(now)
                 || input.deadlineAt().getYear() > 9999
+                || input.deadlineAt().getNano() % 1_000 != 0
                 || new HashSet<>(input.candidateDates()).size()
                         != input.candidateDates().size()
                 || input.candidateDates().stream().anyMatch(date -> date.getYear() < 1000 || date.getYear() > 9999)) {

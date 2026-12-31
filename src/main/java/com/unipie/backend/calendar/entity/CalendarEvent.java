@@ -1,7 +1,5 @@
 package com.unipie.backend.calendar.entity;
 
-import com.unipie.backend.calendar.dto.CalendarResponse.Event;
-import com.unipie.backend.calendar.dto.CreateEventRequest;
 import com.unipie.backend.error.ApiError;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,18 +32,28 @@ public class CalendarEvent {
 
     protected CalendarEvent() {}
 
-    public CalendarEvent(long roomId, long memberId, CreateEventRequest request, LocalDateTime now) {
-        if (request.startAt() == null && request.endAt() != null
-                || request.startAt() != null
-                        && (request.endAt() == null || !request.startAt().isBefore(request.endAt()))) {
+    public CalendarEvent(
+            long roomId,
+            long memberId,
+            String title,
+            String description,
+            String location,
+            LocalDateTime startAt,
+            LocalDateTime endAt,
+            LocalDateTime now) {
+        if (startAt == null && endAt != null || startAt != null && (endAt == null || !startAt.isBefore(endAt))) {
+            throw ApiError.INVALID_INPUT_VALUE.exception();
+        }
+        if (startAt != null && (!fitsDateTime(startAt) || !fitsDateTime(endAt))
+                || description != null && description.getBytes(StandardCharsets.UTF_8).length > 65_535) {
             throw ApiError.INVALID_INPUT_VALUE.exception();
         }
         this.roomId = roomId;
-        title = request.title();
-        description = request.description();
-        location = request.location();
-        startAt = request.startAt();
-        endAt = request.endAt();
+        this.title = title;
+        this.description = description;
+        this.location = location;
+        this.startAt = startAt;
+        this.endAt = endAt;
         createdAt = now;
         updatedAt = now;
         createdBy = memberId;
@@ -66,19 +75,33 @@ public class CalendarEvent {
         return startAt != null;
     }
 
-    public void requireCreator(long memberId) {
-        if (memberId != createdBy) {
-            throw ApiError.NOT_EVENT_CREATOR.exception();
-        }
+    public long getCreatedBy() {
+        return createdBy;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public LocalDateTime getStartAt() {
+        return startAt;
+    }
+
+    public LocalDateTime getEndAt() {
+        return endAt;
+    }
+
+    private static boolean fitsDateTime(LocalDateTime value) {
+        return value.getYear() >= 1000 && value.getYear() <= 9999 && value.getNano() % 1_000 == 0;
     }
 
     public void schedule(LocalDateTime start, LocalDateTime end, LocalDateTime now) {
         startAt = start;
         endAt = end;
         updatedAt = now;
-    }
-
-    public Event toResponse() {
-        return new Event(id, title, description, location, startAt, endAt, createdBy);
     }
 }

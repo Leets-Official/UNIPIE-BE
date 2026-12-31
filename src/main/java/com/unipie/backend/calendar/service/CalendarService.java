@@ -3,6 +3,7 @@ package com.unipie.backend.calendar.service;
 import com.unipie.backend.calendar.dto.CalendarResponse;
 import com.unipie.backend.calendar.dto.CreateEventRequest;
 import com.unipie.backend.calendar.entity.CalendarEvent;
+import com.unipie.backend.calendar.entity.MeetingPoll;
 import com.unipie.backend.calendar.entity.MeetingPoll.Status;
 import com.unipie.backend.calendar.repository.CalendarEventRepository;
 import com.unipie.backend.calendar.repository.MeetingPollRepository;
@@ -41,16 +42,16 @@ public class CalendarService {
 
     public CalendarResponse list(long roomId, long memberId, LocalDate from, LocalDate to) {
         long days = ChronoUnit.DAYS.between(from, to);
-        if (days < 0 || days >= 62 || from.getYear() < 1000 || to.getYear() > 9998) {
+        if (days < 0 || days >= 62 || from.getYear() < 1000 || to.getYear() > 9999) {
             throw ApiError.INVALID_INPUT_VALUE.exception();
         }
         rooms.findForMember(roomId, memberId).orElseThrow(ApiError.TEAM_ROOM_NOT_FOUND::exception);
 
         var scheduled = events
-                .findByRoomIdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
-                        roomId, to.plusDays(1).atStartOfDay(), from.atStartOfDay())
+                .findByRoomIdAndStartAtLessThanEqualAndEndAtGreaterThanOrderByStartAtAscIdAsc(
+                        roomId, to.atTime(23, 59, 59, 999_999_000), from.atStartOfDay())
                 .stream()
-                .map(CalendarEvent::toResponse)
+                .map(CalendarResponse.Event::from)
                 .toList();
         var now = LocalDateTime.now(clock);
         var waiting = polls.findPollingEvents(roomId, List.of(Status.COLLECTING, Status.WAITING_CONFIRM)).stream()
@@ -58,7 +59,7 @@ public class CalendarService {
                         poll.getEventId(),
                         poll.getPollId(),
                         poll.getTitle(),
-                        now.isBefore(poll.getDeadlineAt()) ? poll.getStatus() : Status.WAITING_CONFIRM))
+                        MeetingPoll.effectiveStatus(poll.getStatus(), poll.getDeadlineAt(), now)))
                 .toList();
         var deadlines = roles.findByRoomIdAndDueDateBetweenOrderByDueDateAscRoleIdAsc(roomId, from, to).stream()
                 .map(role -> new CalendarResponse.RoleDeadline(role.getRoleId(), role.getTitle(), role.getDueDate()))
@@ -73,7 +74,15 @@ public class CalendarService {
         if (room.closedAt(now)) {
             throw ApiError.TEAM_ROOM_CLOSED.exception();
         }
-        return new CalendarResponse.EventId(
-                events.save(new CalendarEvent(roomId, memberId, request, now)).getId());
+        var event = new CalendarEvent(
+                roomId,
+                memberId,
+                request.title(),
+                request.description(),
+                request.location(),
+                request.startAt(),
+                request.endAt(),
+                now);
+        return new CalendarResponse.EventId(events.save(event).getId());
     }
 }

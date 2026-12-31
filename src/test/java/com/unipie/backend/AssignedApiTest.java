@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,10 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "UNIPIE_API_TEST_DB", matches = "true")
 class AssignedApiTest {
+    private static final String RESPONSE_CODE = "$.code";
+    private static final String MEETING_POLLS_PATH = "/api/v1/meeting-polls/";
+    private static final String MY_AVAILABILITIES_PATH = "/availabilities/me";
+    private static final String TIME_SLOT_ID_POINTER = "/timeSlotId";
     private static final String PUSH_SUBSCRIPTIONS = "/api/v1/me/push-subscriptions";
 
     @Autowired
@@ -37,11 +42,27 @@ class AssignedApiTest {
     @Autowired
     private ObjectMapper mapper;
 
+    @BeforeEach
+    void cleanDatabase() {
+        jdbc.update("DELETE FROM availabilities");
+        jdbc.update("DELETE FROM poll_participants");
+        jdbc.update("DELETE FROM time_slots");
+        jdbc.update("DELETE FROM meeting_polls");
+        jdbc.update("DELETE FROM calendar_events");
+        jdbc.update("DELETE FROM inquiries");
+        jdbc.update("DELETE FROM push_subscriptions");
+        jdbc.update("DELETE FROM notifications");
+        jdbc.update("DELETE FROM roles");
+        jdbc.update("DELETE FROM room_members");
+        jdbc.update("DELETE FROM rooms");
+        jdbc.update("DELETE FROM member");
+    }
+
     @Test
     void rejectsRequestsWithoutAnAuthenticatedMemberPrincipal() throws Exception {
         mvc.perform(get("/api/v1/me/notifications").header("Authorization", "Bearer 1"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+                .andExpect(jsonPath(RESPONSE_CODE).value("UNAUTHENTICATED"));
     }
 
     @Test
@@ -169,7 +190,7 @@ class AssignedApiTest {
                         .with(member(31))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"회의","startAt":"2027-03-02T11:00:00","endAt":"2027-03-02T12:00:00"}
+                                {"title":"회의","startAt":"2027-03-02T02:00:00Z","endAt":"2027-03-02T12:00:00+09:00"}
                                 """))
                 .andExpect(status().isCreated());
 
@@ -179,6 +200,7 @@ class AssignedApiTest {
                         .param("to", "2027-03-03"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.events[0].title").value("회의"))
+                .andExpect(jsonPath("$.data.events[0].startAt").value("2027-03-02T11:00:00+09:00"))
                 .andExpect(jsonPath("$.data.roleDeadlines[0].dueDate").value("2027-03-02"));
 
         mvc.perform(get(calendarPath)
@@ -197,7 +219,7 @@ class AssignedApiTest {
         addRoomMember(42, 41);
         long eventId = createUnscheduledEvent(41);
         long pollId = createPoll(41, eventId);
-        String path = "/api/v1/meeting-polls/" + pollId;
+        String path = MEETING_POLLS_PATH + pollId;
         String details = mvc.perform(get(path).with(member(41)))
                 .andExpect(status().isOk())
                 .andReturn()
@@ -210,12 +232,12 @@ class AssignedApiTest {
         String confirm = "{\"startTimeSlotId\":" + first + "}";
 
         addRoomMember(43, 41);
-        mvc.perform(put(path + "/availabilities/me")
+        mvc.perform(put(path + MY_AVAILABILITIES_PATH)
                         .with(member(43))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(vote))
                 .andExpect(status().isForbidden());
-        mvc.perform(put(path + "/availabilities/me")
+        mvc.perform(put(path + MY_AVAILABILITIES_PATH)
                         .with(member(42))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(vote))
@@ -235,7 +257,7 @@ class AssignedApiTest {
                         .content(confirm))
                 .andExpect(status().isConflict());
         jdbc.update("UPDATE meeting_polls SET deadline_at = '2020-01-01 00:00:00' WHERE meeting_poll_id = ?", pollId);
-        mvc.perform(put(path + "/availabilities/me")
+        mvc.perform(put(path + MY_AVAILABILITIES_PATH)
                         .with(member(41))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"timeSlotIds\":[]}"))
@@ -252,7 +274,7 @@ class AssignedApiTest {
                         .content(confirm))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.eventId").value(eventId))
-                .andExpect(jsonPath("$.data.endAt").value("2099-01-01T14:30:00"));
+                .andExpect(jsonPath("$.data.endAt").value("2099-01-01T14:30:00+09:00"));
         mvc.perform(delete(path).with(member(41))).andExpect(status().isConflict());
     }
 
@@ -263,13 +285,67 @@ class AssignedApiTest {
         long eventId = createUnscheduledEvent(51);
         long pollId = createPoll(51, eventId);
 
-        mvc.perform(delete("/api/v1/meeting-polls/" + pollId).with(member(51))).andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/meeting-polls/" + pollId).with(member(51))).andExpect(status().isNotFound());
+        mvc.perform(delete(MEETING_POLLS_PATH + pollId).with(member(51))).andExpect(status().isNoContent());
+        mvc.perform(get(MEETING_POLLS_PATH + pollId).with(member(51))).andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/calendar-events/" + eventId + "/meeting-poll")
                         .with(member(51))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(pollRequest()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void excludesGapsAndCrossDayWindowsFromRecommendationAndConfirmation() throws Exception {
+        createMember(71);
+        createTeamRoom(71, 71);
+        long eventId = createUnscheduledEvent(71);
+        long pollId = createPoll(71, eventId);
+        String path = MEETING_POLLS_PATH + pollId;
+        String details = mvc.perform(get(path).with(member(71)))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var slots = mapper.readTree(details).at("/data/slots");
+        long firstSlot = slots.get(0).at(TIME_SLOT_ID_POINTER).asLong();
+        long beforeGap = slots.get(1).at(TIME_SLOT_ID_POINTER).asLong();
+        long gap = slots.get(2).at(TIME_SLOT_ID_POINTER).asLong();
+        long afterGap = slots.get(3).at(TIME_SLOT_ID_POINTER).asLong();
+        jdbc.update("DELETE FROM time_slots WHERE time_slot_id = ?", gap);
+        long beforeMidnight = 100_001L;
+        long afterMidnight = 100_002L;
+        jdbc.update("""
+                INSERT INTO time_slots (time_slot_id, meeting_poll_id, start_at)
+                VALUES (?, ?, '2099-01-01 23:45:00'), (?, ?, '2099-01-02 00:00:00')
+                """, beforeMidnight, pollId, afterMidnight, pollId);
+
+        mvc.perform(put(path + MY_AVAILABILITIES_PATH)
+                        .with(member(71))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"timeSlotIds\":[%d,%d,%d,%d]}"
+                                .formatted(beforeGap, afterGap, beforeMidnight, afterMidnight)))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(path).with(member(71)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recommendations").isEmpty());
+
+        jdbc.update(
+                "UPDATE meeting_polls SET deadline_at = ? WHERE meeting_poll_id = ?", "2020-01-01 00:00:00", pollId);
+        String confirmPath = path + "/confirm";
+        for (long invalidStart : List.of(beforeGap, beforeMidnight)) {
+            mvc.perform(post(confirmPath)
+                            .with(member(71))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"startTimeSlotId\":" + invalidStart + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(RESPONSE_CODE).value("INVALID_INPUT_VALUE"));
+        }
+        mvc.perform(post(confirmPath)
+                        .with(member(71))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startTimeSlotId\":" + firstSlot + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.endAt").value("2099-01-01T14:30:00+09:00"));
     }
 
     private long createUnscheduledEvent(long memberId) throws Exception {
@@ -317,6 +393,40 @@ class AssignedApiTest {
                 INSERT INTO room_members (room_members_id, rooms_id, member_id, role, status, joined_at)
                 VALUES (?, ?, ?, 'MEMBER', 'ACTIVE', NOW())
                 """, memberId, roomId, memberId);
+    }
+
+    @Test
+    void registersAnInquiryForTheAuthenticatedMember() throws Exception {
+        createMember(61);
+        String path = "/api/v1/me/inquiries";
+        String request = """
+                {"title":"알림 문의","message":"채팅 알림이 오지 않습니다."}
+                """;
+
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath(RESPONSE_CODE).value("UNAUTHENTICATED"));
+        mvc.perform(post(path)
+                        .with(member(61))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":42,\"message\":\"문의 내용\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("title"));
+        String body = mvc.perform(post(path)
+                        .with(member(61))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath(RESPONSE_CODE).value("RESOURCE_CREATED"))
+                .andExpect(jsonPath("$.data.inquiryId").isNumber())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        long inquiryId = mapper.readTree(body).at("/data/inquiryId").asLong();
+        org.junit.jupiter.api.Assertions.assertEquals(
+                61L,
+                jdbc.queryForObject("SELECT member_id FROM inquiries WHERE inquiry_id = ?", Long.class, inquiryId));
     }
 
     private void createMember(long memberId) {

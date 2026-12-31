@@ -9,12 +9,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
+@EnableWebSecurity
 public class ApiSecurityConfig {
 
     @Bean
@@ -22,20 +24,18 @@ public class ApiSecurityConfig {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
-                                "/api/v1/me",
-                                "/api/v1/me/notifications/**",
-                                "/api/v1/me/push-subscriptions",
-                                "/api/v1/team-rooms/*/calendar-events",
-                                "/api/v1/calendar-events/*/meeting-poll",
-                                "/api/v1/meeting-polls/**")
+                                "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error")
+                        .permitAll()
+                        .requestMatchers("/api/v1/**")
                         .access((authentication, context) -> {
                             var current = authentication.get();
-                            return new AuthorizationDecision(current.isAuthenticated()
+                            return new AuthorizationDecision(current != null
+                                    && current.isAuthenticated()
                                     && current.getPrincipal() instanceof Long memberId
                                     && memberId > 0);
                         })
                         .anyRequest()
-                        .permitAll())
+                        .denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(
                                 (request, response, exception) -> writeUnauthenticated(response, mapper))
                         .accessDeniedHandler((request, response, exception) -> writeUnauthenticated(response, mapper)))

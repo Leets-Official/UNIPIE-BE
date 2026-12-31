@@ -10,8 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findByMemberIdAndDeletedAtIsNull(long memberId);
 
-    boolean existsByMemberIdAndDeletedAtIsNull(long memberId);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT m FROM Member m WHERE m.memberId = :memberId AND m.deletedAt IS NULL")
     Optional<Member> lockActive(long memberId);

@@ -1,5 +1,6 @@
 package com.unipie.backend.calendar.entity;
 
+import com.unipie.backend.calendar.enums.MeetingPollStatus;
 import com.unipie.backend.error.ApiError;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,13 +16,6 @@ import java.time.LocalDateTime;
 @Table(name = "meeting_polls")
 public class MeetingPoll {
     public static final int SLOT_MINUTES = 15;
-
-    public enum Status {
-        COLLECTING,
-        WAITING_CONFIRM,
-        CONFIRMED,
-        CANCELLED
-    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,7 +33,7 @@ public class MeetingPoll {
     private LocalDateTime confirmedAt;
 
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private MeetingPollStatus status;
 
     private LocalDateTime createdAt;
 
@@ -58,7 +52,7 @@ public class MeetingPoll {
         deadlineAt = deadline;
         this.durationMinutes = durationMinutes;
         slotIntervalMinutes = SLOT_MINUTES;
-        status = Status.COLLECTING;
+        status = MeetingPollStatus.COLLECTING;
         createdAt = now;
     }
 
@@ -82,28 +76,29 @@ public class MeetingPoll {
         return slotIntervalMinutes;
     }
 
-    public Status statusAt(LocalDateTime now) {
+    public MeetingPollStatus statusAt(LocalDateTime now) {
         return effectiveStatus(status, deadlineAt, now);
     }
 
-    public static Status effectiveStatus(Status status, LocalDateTime deadlineAt, LocalDateTime now) {
-        if (status == Status.COLLECTING && !now.isBefore(deadlineAt)) {
-            return Status.WAITING_CONFIRM;
+    public static MeetingPollStatus effectiveStatus(
+            MeetingPollStatus status, LocalDateTime deadlineAt, LocalDateTime now) {
+        if (status == MeetingPollStatus.COLLECTING && !now.isBefore(deadlineAt)) {
+            return MeetingPollStatus.WAITING_CONFIRM;
         }
         return status;
     }
 
     public void requireOpen() {
-        if (status == Status.CONFIRMED || status == Status.CANCELLED) {
+        if (status == MeetingPollStatus.CONFIRMED || status == MeetingPollStatus.CANCELLED) {
             throw ApiError.POLL_CLOSED.exception();
         }
     }
 
     public void confirm(LocalDateTime now) {
-        if (statusAt(now) != Status.WAITING_CONFIRM) {
+        if (statusAt(now) != MeetingPollStatus.WAITING_CONFIRM) {
             throw ApiError.POLL_NOT_CONFIRMABLE.exception();
         }
-        status = Status.CONFIRMED;
+        status = MeetingPollStatus.CONFIRMED;
         confirmedAt = now;
     }
 }

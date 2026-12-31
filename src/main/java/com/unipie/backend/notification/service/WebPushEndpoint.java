@@ -1,16 +1,31 @@
 package com.unipie.backend.notification.service;
 
-import com.unipie.backend.error.ApiError;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
+@Component
 final class WebPushEndpoint {
     private static final int IPV4_BYTE_LENGTH = 4;
 
-    private WebPushEndpoint() {}
+    private final HostResolver hostResolver;
 
-    static void validate(String endpoint) {
+    @Autowired
+    WebPushEndpoint() {
+        this(host -> List.of(InetAddress.getAllByName(host)));
+    }
+
+    WebPushEndpoint(HostResolver hostResolver) {
+        this.hostResolver = hostResolver;
+    }
+
+    boolean isAllowed(String endpoint) {
+        if (endpoint == null) {
+            return false;
+        }
         try {
             URI uri = URI.create(endpoint);
             String host = uri.getHost();
@@ -18,15 +33,20 @@ final class WebPushEndpoint {
                     || host == null
                     || uri.getUserInfo() != null
                     || uri.getFragment() != null) {
-                throw ApiError.INVALID_INPUT_VALUE.exception();
+                return false;
             }
-            for (InetAddress address : InetAddress.getAllByName(host)) {
+            var addresses = hostResolver.resolve(host);
+            if (addresses.isEmpty()) {
+                return false;
+            }
+            for (InetAddress address : addresses) {
                 if (!isPublic(address)) {
-                    throw ApiError.INVALID_INPUT_VALUE.exception();
+                    return false;
                 }
             }
+            return true;
         } catch (IllegalArgumentException | UnknownHostException exception) {
-            throw ApiError.INVALID_INPUT_VALUE.exception();
+            return false;
         }
     }
 
@@ -48,5 +68,10 @@ final class WebPushEndpoint {
                     && !(first == 198 && (second == 18 || second == 19));
         }
         return (first & 0xe0) == 0x20;
+    }
+
+    @FunctionalInterface
+    interface HostResolver {
+        List<InetAddress> resolve(String host) throws UnknownHostException;
     }
 }

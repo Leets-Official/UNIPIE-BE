@@ -1,8 +1,8 @@
 package com.unipie.backend.notification.dto;
 
+import com.unipie.backend.config.ApiTemporalPolicy;
 import com.unipie.backend.notification.entity.Notification;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.List;
 
 public record NotificationResponse(boolean hasUnread, List<Item> notifications, Long nextCursor) {
@@ -14,7 +14,7 @@ public record NotificationResponse(boolean hasUnread, List<Item> notifications, 
             String message,
             boolean read,
             OffsetDateTime createdAt) {
-        public static Item from(Notification notification, ZoneId zone) {
+        public static Item from(Notification notification) {
             return new Item(
                     notification.getId(),
                     notification.getType(),
@@ -22,7 +22,7 @@ public record NotificationResponse(boolean hasUnread, List<Item> notifications, 
                     notification.getTargetId(),
                     notification.getMessage(),
                     notification.isRead(),
-                    notification.getCreatedAt().atZone(zone).toOffsetDateTime());
+                    ApiTemporalPolicy.toApiOffset(notification.getCreatedAt()));
         }
     }
 

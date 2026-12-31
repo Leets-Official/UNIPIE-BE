@@ -1,9 +1,10 @@
 package com.unipie.backend.calendar.dto;
 
 import com.unipie.backend.calendar.entity.CalendarEvent;
-import com.unipie.backend.calendar.entity.MeetingPoll;
+import com.unipie.backend.calendar.enums.MeetingPollStatus;
+import com.unipie.backend.config.ApiTemporalPolicy;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEvents, List<RoleDeadline> roleDeadlines) {
@@ -16,8 +17,8 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
             String title,
             String description,
             String location,
-            LocalDateTime startAt,
-            LocalDateTime endAt,
+            OffsetDateTime startAt,
+            OffsetDateTime endAt,
             long createdBy) {
         public static Event from(CalendarEvent event) {
             return new Event(
@@ -25,15 +26,15 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
                     event.getTitle(),
                     event.getDescription(),
                     event.getLocation(),
-                    event.getStartAt(),
-                    event.getEndAt(),
+                    ApiTemporalPolicy.toApiOffset(event.getStartAt()),
+                    ApiTemporalPolicy.toApiOffset(event.getEndAt()),
                     event.getCreatedBy());
         }
     }
 
-    public record PollingEvent(long eventId, long pollId, String title, MeetingPoll.Status status) {}
+    public record PollingEvent(long eventId, long pollId, String title, MeetingPollStatus status) {}
 
     public record RoleDeadline(long roleId, String title, LocalDate dueDate) {}
 
-    public record Confirmed(long eventId, LocalDateTime startAt, LocalDateTime endAt) {}
+    public record Confirmed(long eventId, OffsetDateTime startAt, OffsetDateTime endAt) {}
 }

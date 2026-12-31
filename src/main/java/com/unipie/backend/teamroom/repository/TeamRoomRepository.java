@@ -1,12 +1,12 @@
 package com.unipie.backend.teamroom.repository;
 
-import com.unipie.backend.teamroom.entity.CalendarTeamRoom;
+import com.unipie.backend.teamroom.entity.TeamRoom;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-public interface CalendarTeamRoomRepository extends JpaRepository<CalendarTeamRoom, Long> {
+public interface TeamRoomRepository extends JpaRepository<TeamRoom, Long> {
     @Query(value = """
             SELECT r.* FROM rooms r WHERE r.rooms_id = :roomId AND EXISTS (
                 SELECT 1 FROM room_members rm
@@ -15,7 +15,7 @@ public interface CalendarTeamRoomRepository extends JpaRepository<CalendarTeamRo
                 AND rm.member_id = :memberId AND rm.left_at IS NULL
             )
             """, nativeQuery = true)
-    Optional<CalendarTeamRoom> findForMember(long roomId, long memberId);
+    Optional<TeamRoom> findForMember(long roomId, long memberId);
 
     @Query(value = """
             SELECT DISTINCT rm.member_id FROM room_members rm

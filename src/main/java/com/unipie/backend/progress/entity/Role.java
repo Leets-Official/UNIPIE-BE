@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "roles")
-public class CalendarRole {
+public class Role {
     @Id
     private Long roleId;
 
@@ -18,5 +18,5 @@ public class CalendarRole {
     @Column(name = "rooms_id")
     private long roomId;
 
-    protected CalendarRole() {}
+    protected Role() {}
 }

@@ -11,7 +11,7 @@
 
 ## 패키지와 계층 협력
 
-`com.unipie.backend` 아래에 도메인 패키지(`member`, `teamroom`, `board`, `calendar`, `notification` 등)를 두고, 각 도메인 아래에 `controller`, `dto`, `service`, `entity`, `repository`를 배치합니다. 공통 설정과 예외 처리는 루트의 `config`, `error` 패키지에 둡니다.
+`com.unipie.backend` 아래에 도메인 패키지(`member`, `teamroom`, `board`, `calendar`, `notification`, `inquiry` 등)를 두고, 각 도메인 아래에 `controller`, `dto`, `service`, `entity`, `repository`를 배치합니다. 여러 계층에서 공유하는 도메인 enum은 해당 도메인의 `enums` 패키지에 둡니다. 공통 설정과 예외 처리는 루트의 `config`, `error` 패키지에 둡니다.
 
 | 계층 | 이름 규칙 | 책임 |
 | --- | --- | --- |

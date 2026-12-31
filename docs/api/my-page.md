@@ -155,8 +155,8 @@ Content-Type: application/json
 
 | 위치 | 이름 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- | --- |
-| Body | `title` | `string` | 예 | 문의 제목 |
-| Body | `message` | `string` | 예 | 문의 본문 |
+| Body | `title` | `string` | 예 | 문의 제목. 공백만 입력할 수 없으며 최대 100자 |
+| Body | `message` | `string` | 예 | 문의 본문. 공백만 입력할 수 없으며 최대 5,000자 |
 
 ```http
 POST /api/v1/me/inquiries HTTP/1.1
@@ -181,7 +181,7 @@ Content-Type: application/json
 {
   "success": true,
   "code": "RESOURCE_CREATED",
-  "message": "요청이 성공적으로 처리되었습니다.",
+  "message": "리소스가 생성되었습니다.",
   "data": {
     "inquiryId": 42
   }
@@ -193,7 +193,7 @@ Content-Type: application/json
 | HTTP 상태 | 오류 코드 | 발생 조건 |
 | --- | --- | --- |
 | `401` | `UNAUTHENTICATED` | 유효한 인증 정보가 없음 |
-| `400` | `INVALID_INPUT_VALUE` | 필수 입력이 누락되거나 타입이 올바르지 않음 |
+| `400` | `INVALID_INPUT_VALUE` | 필수 입력 누락, 공백 입력, 타입 또는 길이 조건 위반 |
 
 ```json
 {
@@ -204,7 +204,7 @@ Content-Type: application/json
   "errors": [
     {
       "field": "title",
-      "reason": "문의 제목은 필수입니다."
+      "reason": "필드 값이 올바르지 않습니다."
     }
   ]
 }
@@ -212,7 +212,7 @@ Content-Type: application/json
 
 ### 동작 규칙
 
-문의 접수 채널이 앱 내 접수로 결정되는 경우의 예시입니다.
+문의는 로그인한 회원의 ID와 접수 시각을 함께 저장합니다. 접수가 완료되면 문의 식별자를 반환합니다.
 
 ## 로그아웃 API
 

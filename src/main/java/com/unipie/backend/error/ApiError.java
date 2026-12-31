@@ -23,11 +23,11 @@ public enum ApiError {
         this.message = message;
     }
 
-    public int status() {
+    public int getStatus() {
         return status;
     }
 
-    public String message() {
+    public String getMessage() {
         return message;
     }
 

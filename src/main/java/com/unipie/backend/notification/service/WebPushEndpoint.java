@@ -6,6 +6,8 @@ import java.net.URI;
 import java.net.UnknownHostException;
 
 final class WebPushEndpoint {
+    private static final int IPV4_BYTE_LENGTH = 4;
+
     private WebPushEndpoint() {}
 
     static void validate(String endpoint) {
@@ -39,7 +41,7 @@ final class WebPushEndpoint {
         byte[] bytes = address.getAddress();
         int first = Byte.toUnsignedInt(bytes[0]);
         int second = Byte.toUnsignedInt(bytes[1]);
-        if (bytes.length == 4) {
+        if (bytes.length == IPV4_BYTE_LENGTH) {
             return first != 0
                     && first < 224
                     && !(first == 100 && second >= 64 && second <= 127)

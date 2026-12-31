@@ -1,7 +1,7 @@
 package com.unipie.backend.calendar.controller;
 
-import com.unipie.backend.calendar.dto.CalendarRequest.CreateEvent;
 import com.unipie.backend.calendar.dto.CalendarResponse;
+import com.unipie.backend.calendar.dto.CreateEventRequest;
 import com.unipie.backend.calendar.service.CalendarService;
 import com.unipie.backend.error.ApiResponse;
 import jakarta.validation.Valid;
@@ -41,7 +41,7 @@ public class CalendarController {
     public ApiResponse<CalendarResponse.EventId> create(
             @AuthenticationPrincipal Long memberId,
             @PathVariable long teamRoomId,
-            @Valid @RequestBody CreateEvent request) {
+            @Valid @RequestBody CreateEventRequest request) {
         return ApiResponse.created(service.create(teamRoomId, memberId, request));
     }
 }

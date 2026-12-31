@@ -10,6 +10,6 @@ public record ApiResponse<T>(boolean success, String code, String message, T dat
     }
 
     public static ApiResponse<Void> failure(ApiError error) {
-        return new ApiResponse<>(false, error.name(), error.message(), null);
+        return new ApiResponse<>(false, error.name(), error.getMessage(), null);
     }
 }

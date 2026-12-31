@@ -27,7 +27,7 @@ public class PollParticipant {
         this.memberId = memberId;
     }
 
-    public long id() {
+    public long getId() {
         return id;
     }
 

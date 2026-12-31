@@ -27,11 +27,11 @@ public class Notification {
 
     protected Notification() {}
 
-    public Long id() {
+    public Long getId() {
         return id;
     }
 
-    public LocalDateTime createdAt() {
+    public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 

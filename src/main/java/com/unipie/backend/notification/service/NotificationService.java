@@ -34,9 +34,9 @@ public class NotificationService {
             var boundary = repository
                     .findByIdAndMemberId(cursor, memberId)
                     .orElseThrow(ApiError.INVALID_INPUT_VALUE::exception);
-            rows = repository.findAfter(memberId, boundary.createdAt(), cursor, page);
+            rows = repository.findAfter(memberId, boundary.getCreatedAt(), cursor, page);
         }
-        Long nextCursor = rows.size() > size ? rows.get(size - 1).id() : null;
+        Long nextCursor = rows.size() > size ? rows.get(size - 1).getId() : null;
         return new NotificationResponse(
                 repository.existsByMemberIdAndReadAtIsNull(memberId),
                 rows.stream().limit(size).map(Notification::toItem).toList(),

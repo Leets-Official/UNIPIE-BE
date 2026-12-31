@@ -1,7 +1,7 @@
 package com.unipie.backend.calendar.entity;
 
-import com.unipie.backend.calendar.dto.CalendarRequest.CreateEvent;
 import com.unipie.backend.calendar.dto.CalendarResponse.Event;
+import com.unipie.backend.calendar.dto.CreateEventRequest;
 import com.unipie.backend.error.ApiError;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,7 +33,7 @@ public class CalendarEvent {
 
     protected CalendarEvent() {}
 
-    public CalendarEvent(long roomId, long memberId, CreateEvent request, LocalDateTime now) {
+    public CalendarEvent(long roomId, long memberId, CreateEventRequest request, LocalDateTime now) {
         if (request.startAt() == null && request.endAt() != null
                 || request.startAt() != null
                         && (request.endAt() == null || !request.startAt().isBefore(request.endAt()))) {
@@ -50,15 +50,15 @@ public class CalendarEvent {
         createdBy = memberId;
     }
 
-    public Long id() {
+    public Long getId() {
         return id;
     }
 
-    public long roomId() {
+    public long getRoomId() {
         return roomId;
     }
 
-    public String title() {
+    public String getTitle() {
         return title;
     }
 

@@ -31,13 +31,13 @@ public class ApiSecurityConfig {
                         .anyRequest()
                         .permitAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
-                            response.setStatus(ApiError.UNAUTHENTICATED.status());
+                            response.setStatus(ApiError.UNAUTHENTICATED.getStatus());
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             mapper.writeValue(
                                     response.getOutputStream(), ApiResponse.failure(ApiError.UNAUTHENTICATED));
                         })
                         .accessDeniedHandler((request, response, exception) -> {
-                            response.setStatus(ApiError.UNAUTHENTICATED.status());
+                            response.setStatus(ApiError.UNAUTHENTICATED.getStatus());
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             mapper.writeValue(
                                     response.getOutputStream(), ApiResponse.failure(ApiError.UNAUTHENTICATED));

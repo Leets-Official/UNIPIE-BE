@@ -13,7 +13,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class ApiExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusinessError(ApiException exception) {
-        return response(exception.error());
+        return response(exception.getError());
     }
 
     @ExceptionHandler({
@@ -28,6 +28,6 @@ public class ApiExceptionHandler {
     }
 
     private ResponseEntity<ApiResponse<Void>> response(ApiError error) {
-        return ResponseEntity.status(error.status()).body(ApiResponse.failure(error));
+        return ResponseEntity.status(error.getStatus()).body(ApiResponse.failure(error));
     }
 }

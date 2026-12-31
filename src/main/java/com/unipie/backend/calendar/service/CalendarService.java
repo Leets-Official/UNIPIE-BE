@@ -1,7 +1,7 @@
 package com.unipie.backend.calendar.service;
 
-import com.unipie.backend.calendar.dto.CalendarRequest.CreateEvent;
 import com.unipie.backend.calendar.dto.CalendarResponse;
+import com.unipie.backend.calendar.dto.CreateEventRequest;
 import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.entity.MeetingPoll.Status;
 import com.unipie.backend.calendar.repository.CalendarEventRepository;
@@ -67,13 +67,13 @@ public class CalendarService {
     }
 
     @Transactional
-    public CalendarResponse.EventId create(long roomId, long memberId, CreateEvent request) {
+    public CalendarResponse.EventId create(long roomId, long memberId, CreateEventRequest request) {
         var room = rooms.findForMember(roomId, memberId).orElseThrow(ApiError.TEAM_ROOM_NOT_FOUND::exception);
         var now = LocalDateTime.now(clock);
         if (room.closedAt(now)) {
             throw ApiError.TEAM_ROOM_CLOSED.exception();
         }
         return new CalendarResponse.EventId(
-                events.save(new CalendarEvent(roomId, memberId, request, now)).id());
+                events.save(new CalendarEvent(roomId, memberId, request, now)).getId());
     }
 }

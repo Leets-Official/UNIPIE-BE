@@ -26,11 +26,11 @@ public class TimeSlot {
         this.startAt = startAt;
     }
 
-    public long id() {
+    public long getId() {
         return id;
     }
 
-    public LocalDateTime startAt() {
+    public LocalDateTime getStartAt() {
         return startAt;
     }
 }

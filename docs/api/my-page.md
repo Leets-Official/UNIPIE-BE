@@ -279,8 +279,8 @@ Authorization: Bearer <access-token>
 | --- | --- | --- | --- | --- |
 | Body | `platform` | `string` | 예 | `WEB`, `ANDROID`, `IOS` |
 | Body | `token` | `string` | 예 | 웹은 구독 `endpoint`, 앱은 FCM 토큰. 최대 512자 |
-| Body | `p256dh` | `string` | 조건부 | `WEB`이면 필수 |
-| Body | `auth` | `string` | 조건부 | `WEB`이면 필수 |
+| Body | `p256dh` | `string` | 조건부 | `WEB`이면 필수. 최대 100자 |
+| Body | `auth` | `string` | 조건부 | `WEB`이면 필수. 최대 50자 |
 
 ```http
 POST /api/v1/me/push-subscriptions HTTP/1.1
@@ -308,7 +308,7 @@ Content-Type: application/json
 
 ### 동작 규칙
 
-- 같은 `token`을 다시 보내면 새로 만들지 않고 갱신합니다. 다른 계정의 것이었다면 지금 계정으로 옮깁니다.
+- 같은 `token`을 다시 보내면 새로 만들지 않고 갱신합니다. 각 토큰은 한 계정에 연결되며, 다른 계정의 것이었다면 지금 계정으로 옮깁니다.
 - 웹 `endpoint`는 서버가 요청을 보내는 주소이므로 `https`만 받고 내부망 주소는 거부합니다.
 
 ## 푸시 구독 해제 API
@@ -324,7 +324,7 @@ Content-Type: application/json
 
 | 위치 | 이름 | 타입 | 필수 | 제약 · 설명 |
 | --- | --- | --- | --- | --- |
-| Body | `token` | `string` | 예 | 저장할 때 보낸 값 |
+| Body | `token` | `string` | 예 | 저장할 때 보낸 값. 최대 512자 |
 
 ```http
 DELETE /api/v1/me/push-subscriptions HTTP/1.1

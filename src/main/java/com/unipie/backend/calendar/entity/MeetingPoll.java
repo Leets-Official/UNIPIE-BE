@@ -62,23 +62,23 @@ public class MeetingPoll {
         createdAt = now;
     }
 
-    public long id() {
+    public long getId() {
         return id;
     }
 
-    public long eventId() {
+    public long getEventId() {
         return eventId;
     }
 
-    public LocalDateTime deadlineAt() {
+    public LocalDateTime getDeadlineAt() {
         return deadlineAt;
     }
 
-    public int durationMinutes() {
+    public int getDurationMinutes() {
         return durationMinutes;
     }
 
-    public int slotIntervalMinutes() {
+    public int getSlotIntervalMinutes() {
         return slotIntervalMinutes;
     }
 

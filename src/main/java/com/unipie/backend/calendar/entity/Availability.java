@@ -26,11 +26,11 @@ public class Availability {
         createdAt = now;
     }
 
-    public long timeSlotId() {
+    public long getTimeSlotId() {
         return timeSlotId;
     }
 
-    public long pollParticipantId() {
+    public long getPollParticipantId() {
         return pollParticipantId;
     }
 }

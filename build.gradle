@@ -50,6 +50,8 @@ spotless {
 pmd {
     toolVersion = '7.10.0'
     consoleOutput = true
+    ruleSets = []
+    ruleSetFiles = files('config/pmd/ruleset.xml')
 }
 
 tasks.named('test') {

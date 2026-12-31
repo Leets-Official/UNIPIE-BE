@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="UNIPIE Backend PMD Rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>UNIPIE 백엔드 잠재적 결함 및 로깅 위생 검사 규칙</description>
+
+    <!-- Gradle PMD 기본 errorprone 규칙(InvalidLogMessageFormat, ProperLogger 포함) -->
+    <rule ref="category/java/errorprone.xml"/>
+
+    <!-- 표준 출력 및 스택 트레이스 직접 출력 금지 -->
+    <rule ref="category/java/bestpractices.xml/SystemPrintln"/>
+    <rule ref="category/java/bestpractices.xml/AvoidPrintStackTrace"/>
+</ruleset>

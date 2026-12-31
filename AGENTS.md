@@ -1,11 +1,22 @@
 # Project Instructions
 
-Before starting work, read `docs/CONTRIBUTING.md` and follow the contribution and verification guidance relevant to your task.
+## Context Pointers
 
-If `docs/agents/local-instructions.md` exists, read it as well.
+Read only the doc matching your task before editing:
 
-## 백엔드 구현
+- **Git·커밋·PR·브랜치**: `docs/CONTRIBUTING.md`
+- **에이전트 이슈·트리아지·도메인 용어**: `docs/agents/local-instructions.md` (로컬에 존재할 때만)
+- **백엔드 구현·로깅·예외·테스트**: `docs/backend-conventions.md`
+- **API 계약·Swagger**: `docs/swagger-conventions.md`, 해당 `docs/api/*.md`
+- **품질 검사·실패 대응·규칙 변경**: `docs/code-quality-conventions.md`
+- **로컬 실행·DB 통합 테스트**: `docs/local-run.md`
 
-- 백엔드 코드를 작성하거나 수정하기 전에 [백엔드 구현 컨벤션](docs/backend-conventions.md)과 관련 API 명세를 읽습니다.
-- 기존 도메인의 구현과 컨벤션의 계층별 예시를 참고합니다. API 동작과 필드는 해당 API 명세를 따릅니다.
-- API 변경 시 관련 명세와 테스트를 함께 수정하고, 구현 변경 후에는 [코드 품질 및 자동 검증 컨벤션](docs/code-quality-conventions.md)에 따라 Gradle 검증을 실행합니다.
+## Invariants
+
+- Plain Java without Lombok: use constructor injection, explicit domain methods on entities, and SLF4J (`private static final Logger`, configured in `src/main/resources/logback-spring.xml`).
+- Keep credentials and sensitive data (tokens, passwords, phone numbers) out of commits and logs; read runtime secrets from environment variables.
+- Match `docs/api/*.md` contracts verbatim; update the spec, Swagger annotations, and tests together on any API change.
+
+## Done Gate
+
+Run `./gradlew spotlessApply && ./gradlew build` and leave it green (Spotless, Checkstyle, PMD, ArchUnit, JUnit). Fix failures in the implementation; keep rules, tests, and `@SuppressWarnings` intact.

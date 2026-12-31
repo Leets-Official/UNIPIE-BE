@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.JsonNode;
 
 @Tag(name = "마이페이지", description = "로그인한 회원이 본인 프로필을 조회하고 수정합니다.")
 @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -65,8 +64,9 @@ public class MemberProfileController {
                                         schema = @Schema(implementation = ApiResponse.class)))
             })
     @PatchMapping
-    public ResponseEntity<Void> update(@AuthenticationPrincipal Long memberId, @RequestBody JsonNode input) {
-        service.updateProfile(memberId, UpdateProfileRequest.from(input));
+    public ResponseEntity<Void> update(
+            @AuthenticationPrincipal Long memberId, @RequestBody UpdateProfileRequest request) {
+        service.updateProfile(memberId, request);
         return ResponseEntity.noContent().build();
     }
 }

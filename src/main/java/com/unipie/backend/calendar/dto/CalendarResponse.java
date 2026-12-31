@@ -2,7 +2,7 @@ package com.unipie.backend.calendar.dto;
 
 import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.enums.MeetingPollStatus;
-import com.unipie.backend.config.TimeConfig;
+import com.unipie.backend.config.ApiTemporalPolicy;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -26,8 +26,8 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
                     event.getTitle(),
                     event.getDescription(),
                     event.getLocation(),
-                    event.getStartAt().atOffset(TimeConfig.API_OFFSET),
-                    event.getEndAt().atOffset(TimeConfig.API_OFFSET),
+                    ApiTemporalPolicy.toApiOffset(event.getStartAt()),
+                    ApiTemporalPolicy.toApiOffset(event.getEndAt()),
                     event.getCreatedBy());
         }
     }

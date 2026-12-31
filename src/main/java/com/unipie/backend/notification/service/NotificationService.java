@@ -41,10 +41,7 @@ public class NotificationService {
         Long nextCursor = rows.size() > size ? rows.get(size - 1).getId() : null;
         return new NotificationResponse(
                 repository.existsByMemberIdAndReadAtIsNull(memberId),
-                rows.stream()
-                        .limit(size)
-                        .map(notification -> Item.from(notification, clock.getZone()))
-                        .toList(),
+                rows.stream().limit(size).map(Item::from).toList(),
                 nextCursor);
     }
 

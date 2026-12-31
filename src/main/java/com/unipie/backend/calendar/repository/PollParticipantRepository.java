@@ -2,6 +2,7 @@ package com.unipie.backend.calendar.repository;
 
 import com.unipie.backend.calendar.entity.PollParticipant;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,11 +23,10 @@ public interface PollParticipantRepository extends JpaRepository<PollParticipant
 
     @Query(value = """
             SELECT p.poll_participant_id AS id, p.member_id AS memberId, m.name AS name, p.voted_at AS votedAt
-            FROM poll_participants p JOIN member m ON m.member_id = p.member_id AND m.deleted_at IS NULL
-            WHERE p.meeting_poll_id = :pollId AND EXISTS (
-                SELECT 1 FROM room_members rm WHERE rm.rooms_id = :roomId AND rm.member_id = p.member_id
-                AND rm.left_at IS NULL
-            ) ORDER BY p.member_id
+            FROM poll_participants p
+            JOIN member m ON m.member_id = p.member_id
+            WHERE p.meeting_poll_id = :pollId AND p.member_id IN (:memberIds)
+            ORDER BY p.member_id
             """, nativeQuery = true)
-    List<Participant> findCurrentParticipants(long pollId, long roomId);
+    List<Participant> findByPollIdAndMemberIdIn(long pollId, Collection<Long> memberIds);
 }

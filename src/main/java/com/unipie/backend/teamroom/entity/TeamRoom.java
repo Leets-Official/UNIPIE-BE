@@ -8,7 +8,9 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "rooms")
-public class CalendarTeamRoom {
+public class TeamRoom {
+    private static final int CLOSURE_GRACE_DAYS = 7;
+
     @Id
     @Column(name = "rooms_id")
     private Long id;
@@ -18,9 +20,15 @@ public class CalendarTeamRoom {
 
     private String status;
 
-    protected CalendarTeamRoom() {}
+    protected TeamRoom() {}
+
+    TeamRoom(Long id, LocalDateTime deadline, String status) {
+        this.id = id;
+        this.deadline = deadline;
+        this.status = status;
+    }
 
     public boolean closedAt(LocalDateTime now) {
-        return "CLOSED".equals(status) || !now.isBefore(deadline.plusDays(7));
+        return "CLOSED".equals(status) || !now.isBefore(deadline.plusDays(CLOSURE_GRACE_DAYS));
     }
 }

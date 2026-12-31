@@ -1,5 +1,6 @@
 package com.unipie.backend.calendar.entity;
 
+import com.unipie.backend.config.ApiTemporalPolicy;
 import com.unipie.backend.error.ApiError;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,11 +42,13 @@ public class CalendarEvent {
             LocalDateTime startAt,
             LocalDateTime endAt,
             LocalDateTime now) {
-        if (startAt == null && endAt != null || startAt != null && (endAt == null || !startAt.isBefore(endAt))) {
+        if (startAt == null && endAt != null) {
             throw ApiError.INVALID_INPUT_VALUE.exception();
         }
-        if (startAt != null && (!fitsDateTime(startAt) || !fitsDateTime(endAt))
-                || description != null && description.getBytes(StandardCharsets.UTF_8).length > 65_535) {
+        if (startAt != null) {
+            validateInterval(startAt, endAt);
+        }
+        if (description != null && description.getBytes(StandardCharsets.UTF_8).length > 65_535) {
             throw ApiError.INVALID_INPUT_VALUE.exception();
         }
         this.roomId = roomId;
@@ -95,13 +98,20 @@ public class CalendarEvent {
         return endAt;
     }
 
-    private static boolean fitsDateTime(LocalDateTime value) {
-        return value.getYear() >= 1000 && value.getYear() <= 9999 && value.getNano() % 1_000 == 0;
-    }
-
     public void schedule(LocalDateTime start, LocalDateTime end, LocalDateTime now) {
+        validateInterval(start, end);
         startAt = start;
         endAt = end;
         updatedAt = now;
+    }
+
+    private static void validateInterval(LocalDateTime start, LocalDateTime end) {
+        if (start == null
+                || end == null
+                || !start.isBefore(end)
+                || !ApiTemporalPolicy.fitsDateTime(start)
+                || !ApiTemporalPolicy.fitsDateTime(end)) {
+            throw ApiError.INVALID_INPUT_VALUE.exception();
+        }
     }
 }

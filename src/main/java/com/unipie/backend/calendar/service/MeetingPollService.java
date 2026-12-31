@@ -7,16 +7,18 @@ import com.unipie.backend.calendar.entity.Availability;
 import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.entity.MeetingPoll;
 import com.unipie.backend.calendar.entity.PollParticipant;
+import com.unipie.backend.calendar.entity.TimeSlot;
 import com.unipie.backend.calendar.repository.AvailabilityRepository;
 import com.unipie.backend.calendar.repository.CalendarEventRepository;
 import com.unipie.backend.calendar.repository.MeetingPollRepository;
 import com.unipie.backend.calendar.repository.PollParticipantRepository;
 import com.unipie.backend.calendar.repository.TimeSlotRepository;
-import com.unipie.backend.config.TimeConfig;
+import com.unipie.backend.config.ApiTemporalPolicy;
 import com.unipie.backend.error.ApiError;
-import com.unipie.backend.teamroom.repository.CalendarTeamRoomRepository;
+import com.unipie.backend.teamroom.service.TeamRoomAccessService;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MeetingPollService {
     private final MeetingPollRepository polls;
     private final CalendarEventRepository events;
-    private final CalendarTeamRoomRepository rooms;
+    private final TeamRoomAccessService teamRoomAccess;
     private final TimeSlotRepository slots;
     private final PollParticipantRepository participants;
     private final AvailabilityRepository availabilities;
@@ -39,14 +41,14 @@ public class MeetingPollService {
     public MeetingPollService(
             MeetingPollRepository polls,
             CalendarEventRepository events,
-            CalendarTeamRoomRepository rooms,
+            TeamRoomAccessService teamRoomAccess,
             TimeSlotRepository slots,
             PollParticipantRepository participants,
             AvailabilityRepository availabilities,
             Clock clock) {
         this.polls = polls;
         this.events = events;
-        this.rooms = rooms;
+        this.teamRoomAccess = teamRoomAccess;
         this.slots = slots;
         this.participants = participants;
         this.availabilities = availabilities;
@@ -57,7 +59,7 @@ public class MeetingPollService {
     public CalendarResponse.PollId create(long eventId, long memberId, CreateMeetingPollRequest input) {
         var event = events.lockById(eventId).orElseThrow(ApiError.EVENT_NOT_FOUND::exception);
         var now = LocalDateTime.now(clock);
-        requireWritableRoom(event, memberId, now, ApiError.EVENT_NOT_FOUND);
+        teamRoomAccess.requireWritableMember(event.getRoomId(), memberId, now, ApiError.EVENT_NOT_FOUND);
         requireCreator(event, memberId);
         if (event.scheduled()) {
             throw ApiError.EVENT_ALREADY_SCHEDULED.exception();
@@ -65,11 +67,21 @@ public class MeetingPollService {
         if (polls.existsByEventId(eventId)) {
             throw ApiError.POLL_ALREADY_EXISTS.exception();
         }
-        var range = PollSlotRange.from(input, now);
+        var plan = MeetingPollSchedule.plan(
+                        input.candidateDates(),
+                        LocalTime.parse(input.dayStartTime()),
+                        LocalTime.parse(input.dayEndTime()),
+                        input.durationMinutes(),
+                        MeetingPoll.SLOT_MINUTES,
+                        input.deadlineAt(),
+                        now)
+                .orElseThrow(ApiError.INVALID_INPUT_VALUE::exception);
         var poll = polls.save(new MeetingPoll(
-                eventId, range.startAt(), range.endAt(), input.deadlineAt(), input.durationMinutes(), now));
-        slots.saveAll(range.slots(poll.getId()));
-        participants.saveAll(rooms.findCurrentMemberIds(event.getRoomId()).stream()
+                eventId, plan.rangeStart(), plan.rangeEnd(), input.deadlineAt(), input.durationMinutes(), now));
+        slots.saveAll(plan.slotStarts().stream()
+                .map(startAt -> new TimeSlot(poll.getId(), startAt))
+                .toList());
+        participants.saveAll(teamRoomAccess.currentMemberIds(event.getRoomId()).stream()
                 .map(id -> new PollParticipant(poll.getId(), id))
                 .toList());
         return new CalendarResponse.PollId(poll.getId());
@@ -78,9 +90,12 @@ public class MeetingPollService {
     public PollResponse details(long pollId, long memberId) {
         var poll = polls.findById(pollId).orElseThrow(ApiError.POLL_NOT_FOUND::exception);
         var event = findPollEvent(poll);
-        rooms.findForMember(event.getRoomId(), memberId).orElseThrow(ApiError.POLL_NOT_FOUND::exception);
+        teamRoomAccess.requireMember(event.getRoomId(), memberId, ApiError.POLL_NOT_FOUND);
 
-        var current = participants.findCurrentParticipants(pollId, event.getRoomId());
+        var activeMemberIds = teamRoomAccess.currentMemberIds(event.getRoomId());
+        var current = activeMemberIds.isEmpty()
+                ? List.<PollParticipantRepository.Participant>of()
+                : participants.findByPollIdAndMemberIdIn(pollId, activeMemberIds);
         var identities = current.stream()
                 .map(PollParticipantRepository.Participant::getId)
                 .toList();
@@ -101,16 +116,25 @@ public class MeetingPollService {
                 .sorted()
                 .toList();
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
+        var schedule = toSchedule(poll, pollSlots);
+        var recommendations = schedule.recommend(votersBySlot).stream()
+                .map(item -> new PollResponse.Recommendation(
+                        item.rank(),
+                        item.startSlotId(),
+                        ApiTemporalPolicy.toApiOffset(item.startAt()),
+                        ApiTemporalPolicy.toApiOffset(item.endAt()),
+                        item.availableCount()))
+                .toList();
         return new PollResponse(
                 pollId,
                 event.getId(),
                 poll.statusAt(LocalDateTime.now(clock)),
-                poll.getDeadlineAt().atOffset(TimeConfig.API_OFFSET),
+                ApiTemporalPolicy.toApiOffset(poll.getDeadlineAt()),
                 poll.getDurationMinutes(),
                 pollSlots.stream()
                         .map(slot -> new PollResponse.Slot(
                                 slot.getId(),
-                                slot.getStartAt().atOffset(TimeConfig.API_OFFSET),
+                                ApiTemporalPolicy.toApiOffset(slot.getStartAt()),
                                 votersBySlot
                                         .getOrDefault(slot.getId(), Set.of())
                                         .size()))
@@ -120,14 +144,14 @@ public class MeetingPollService {
                                 person.getMemberId(), person.getName(), person.getVotedAt() != null))
                         .toList(),
                 mySlots,
-                PollRecommendations.calculate(new PollMeetingWindows(poll, pollSlots), votersBySlot));
+                recommendations);
     }
 
     @Transactional
     public void vote(long pollId, long memberId, List<Long> selected) {
         var poll = lockPoll(pollId);
         var now = LocalDateTime.now(clock);
-        requireWritableRoom(findPollEvent(poll), memberId, now, ApiError.POLL_NOT_FOUND);
+        teamRoomAccess.requireWritableMember(findPollEvent(poll).getRoomId(), memberId, now, ApiError.POLL_NOT_FOUND);
         poll.requireOpen();
         var participant = participants
                 .findByMeetingPollIdAndMemberId(pollId, memberId)
@@ -148,31 +172,41 @@ public class MeetingPollService {
         var poll = lockPoll(pollId);
         var event = findPollEvent(poll);
         var now = LocalDateTime.now(clock);
-        requireWritableRoom(event, memberId, now, ApiError.POLL_NOT_FOUND);
+        teamRoomAccess.requireWritableMember(event.getRoomId(), memberId, now, ApiError.POLL_NOT_FOUND);
         requireCreator(event, memberId);
         poll.confirm(now);
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
-        var window = new PollMeetingWindows(poll, pollSlots)
-                .startingAt(slotId)
+        var window = toSchedule(poll, pollSlots)
+                .windowStartingAt(slotId)
                 .orElseThrow(ApiError.INVALID_INPUT_VALUE::exception);
         event.schedule(window.startAt(), window.endAt(), now);
         return new CalendarResponse.Confirmed(
                 event.getId(),
-                window.startAt().atOffset(TimeConfig.API_OFFSET),
-                window.endAt().atOffset(TimeConfig.API_OFFSET));
+                ApiTemporalPolicy.toApiOffset(window.startAt()),
+                ApiTemporalPolicy.toApiOffset(window.endAt()));
     }
 
     @Transactional
     public void cancel(long pollId, long memberId) {
         var poll = lockPoll(pollId);
         var event = findPollEvent(poll);
-        requireWritableRoom(event, memberId, LocalDateTime.now(clock), ApiError.POLL_NOT_FOUND);
+        teamRoomAccess.requireWritableMember(
+                event.getRoomId(), memberId, LocalDateTime.now(clock), ApiError.POLL_NOT_FOUND);
         requireCreator(event, memberId);
         poll.requireOpen();
         if (event.scheduled()) {
             throw ApiError.POLL_CLOSED.exception();
         }
         events.delete(event);
+    }
+
+    private MeetingPollSchedule toSchedule(MeetingPoll poll, List<TimeSlot> pollSlots) {
+        return MeetingPollSchedule.of(
+                poll.getDurationMinutes(),
+                poll.getSlotIntervalMinutes(),
+                pollSlots.stream()
+                        .map(slot -> new MeetingPollSchedule.Slot(slot.getId(), slot.getStartAt()))
+                        .toList());
     }
 
     private void requireCreator(CalendarEvent event, long memberId) {
@@ -187,13 +221,5 @@ public class MeetingPollService {
 
     private CalendarEvent findPollEvent(MeetingPoll poll) {
         return events.findById(poll.getEventId()).orElseThrow(ApiError.POLL_NOT_FOUND::exception);
-    }
-
-    private void requireWritableRoom(CalendarEvent event, long memberId, LocalDateTime now, ApiError missing) {
-        if (rooms.findForMember(event.getRoomId(), memberId)
-                .orElseThrow(missing::exception)
-                .closedAt(now)) {
-            throw ApiError.TEAM_ROOM_CLOSED.exception();
-        }
     }
 }

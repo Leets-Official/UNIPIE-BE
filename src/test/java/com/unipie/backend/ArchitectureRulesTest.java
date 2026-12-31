@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
-import com.unipie.backend.archfixture.controller.ControllerFixtures;
-import com.unipie.backend.archfixture.entity.EntityFixtures;
-import com.unipie.backend.archfixture.misc.MisplacedFixtures;
-import com.unipie.backend.archfixture.repository.RepositoryFixtures;
-import com.unipie.backend.archfixture.service.ServiceFixtures;
+import com.unipie.archfixture.controller.ControllerFixtures;
+import com.unipie.archfixture.entity.EntityFixtures;
+import com.unipie.archfixture.misc.MisplacedFixtures;
+import com.unipie.archfixture.repository.RepositoryFixtures;
+import com.unipie.archfixture.service.ServiceFixtures;
 import org.apache.commons.logging.LogFactory;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;

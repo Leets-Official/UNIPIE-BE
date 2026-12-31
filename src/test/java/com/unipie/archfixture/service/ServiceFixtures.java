@@ -1,4 +1,4 @@
-package com.unipie.backend.archfixture.service;
+package com.unipie.archfixture.service;
 
 import org.springframework.stereotype.Service;
 

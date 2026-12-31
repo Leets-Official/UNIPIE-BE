@@ -1,6 +1,6 @@
-package com.unipie.backend.archfixture.misc;
+package com.unipie.archfixture.misc;
 
-import com.unipie.backend.archfixture.entity.EntityFixtures.ValidEntity;
+import com.unipie.archfixture.entity.EntityFixtures.ValidEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;

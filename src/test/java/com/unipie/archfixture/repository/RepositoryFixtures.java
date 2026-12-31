@@ -1,6 +1,6 @@
-package com.unipie.backend.archfixture.repository;
+package com.unipie.archfixture.repository;
 
-import com.unipie.backend.archfixture.entity.EntityFixtures.ValidEntity;
+import com.unipie.archfixture.entity.EntityFixtures.ValidEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public final class RepositoryFixtures {

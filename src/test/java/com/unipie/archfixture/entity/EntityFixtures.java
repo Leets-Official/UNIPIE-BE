@@ -1,4 +1,4 @@
-package com.unipie.backend.archfixture.entity;
+package com.unipie.archfixture.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;

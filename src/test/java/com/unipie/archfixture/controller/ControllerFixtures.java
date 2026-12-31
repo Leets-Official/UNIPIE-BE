@@ -1,6 +1,6 @@
-package com.unipie.backend.archfixture.controller;
+package com.unipie.archfixture.controller;
 
-import com.unipie.backend.archfixture.entity.EntityFixtures.ValidEntity;
+import com.unipie.archfixture.entity.EntityFixtures.ValidEntity;
 import com.unipie.backend.error.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

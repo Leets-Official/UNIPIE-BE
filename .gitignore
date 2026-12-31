@@ -39,6 +39,7 @@ target/
 .springBeans
 .vscode/
 out/
+bin/
 
 # 로컬 환경 변수
 .env

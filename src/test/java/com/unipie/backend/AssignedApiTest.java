@@ -169,7 +169,7 @@ class AssignedApiTest {
                         .with(member(31))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"회의","startAt":"2027-03-02T11:00:00","endAt":"2027-03-02T12:00:00"}
+                                {"title":"회의","startAt":"2027-03-02T02:00:00Z","endAt":"2027-03-02T12:00:00+09:00"}
                                 """))
                 .andExpect(status().isCreated());
 
@@ -179,6 +179,7 @@ class AssignedApiTest {
                         .param("to", "2027-03-03"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.events[0].title").value("회의"))
+                .andExpect(jsonPath("$.data.events[0].startAt").value("2027-03-02T11:00:00+09:00"))
                 .andExpect(jsonPath("$.data.roleDeadlines[0].dueDate").value("2027-03-02"));
 
         mvc.perform(get(calendarPath)
@@ -252,7 +253,7 @@ class AssignedApiTest {
                         .content(confirm))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.eventId").value(eventId))
-                .andExpect(jsonPath("$.data.endAt").value("2099-01-01T14:30:00"));
+                .andExpect(jsonPath("$.data.endAt").value("2099-01-01T14:30:00+09:00"));
         mvc.perform(delete(path).with(member(41))).andExpect(status().isConflict());
     }
 

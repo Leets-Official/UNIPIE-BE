@@ -13,6 +13,7 @@ import com.unipie.backend.calendar.repository.CalendarEventRepository;
 import com.unipie.backend.calendar.repository.MeetingPollRepository;
 import com.unipie.backend.calendar.repository.PollParticipantRepository;
 import com.unipie.backend.calendar.repository.TimeSlotRepository;
+import com.unipie.backend.config.TimeConfig;
 import com.unipie.backend.error.ApiError;
 import com.unipie.backend.teamroom.repository.CalendarTeamRoomRepository;
 import java.time.Clock;
@@ -106,12 +107,12 @@ public class MeetingPollService {
                 pollId,
                 event.getId(),
                 poll.statusAt(LocalDateTime.now(clock)),
-                poll.getDeadlineAt(),
+                poll.getDeadlineAt().atOffset(TimeConfig.API_OFFSET),
                 poll.getDurationMinutes(),
                 pollSlots.stream()
                         .map(slot -> new PollResponse.Slot(
                                 slot.getId(),
-                                slot.getStartAt(),
+                                slot.getStartAt().atOffset(TimeConfig.API_OFFSET),
                                 votersBySlot
                                         .getOrDefault(slot.getId(), Set.of())
                                         .size()))
@@ -163,7 +164,8 @@ public class MeetingPollService {
         }
         var end = first.getStartAt().plusMinutes(poll.getDurationMinutes());
         event.schedule(first.getStartAt(), end, now);
-        return new CalendarResponse.Confirmed(event.getId(), first.getStartAt(), end);
+        return new CalendarResponse.Confirmed(
+                event.getId(), first.getStartAt().atOffset(TimeConfig.API_OFFSET), end.atOffset(TimeConfig.API_OFFSET));
     }
 
     @Transactional

@@ -2,8 +2,9 @@ package com.unipie.backend.calendar.dto;
 
 import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.entity.MeetingPoll;
+import com.unipie.backend.config.TimeConfig;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEvents, List<RoleDeadline> roleDeadlines) {
@@ -16,8 +17,8 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
             String title,
             String description,
             String location,
-            LocalDateTime startAt,
-            LocalDateTime endAt,
+            OffsetDateTime startAt,
+            OffsetDateTime endAt,
             long createdBy) {
         public static Event from(CalendarEvent event) {
             return new Event(
@@ -25,8 +26,8 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
                     event.getTitle(),
                     event.getDescription(),
                     event.getLocation(),
-                    event.getStartAt(),
-                    event.getEndAt(),
+                    event.getStartAt().atOffset(TimeConfig.API_OFFSET),
+                    event.getEndAt().atOffset(TimeConfig.API_OFFSET),
                     event.getCreatedBy());
         }
     }
@@ -35,5 +36,5 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
 
     public record RoleDeadline(long roleId, String title, LocalDate dueDate) {}
 
-    public record Confirmed(long eventId, LocalDateTime startAt, LocalDateTime endAt) {}
+    public record Confirmed(long eventId, OffsetDateTime startAt, OffsetDateTime endAt) {}
 }

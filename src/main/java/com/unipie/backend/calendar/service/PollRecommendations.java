@@ -3,7 +3,9 @@ package com.unipie.backend.calendar.service;
 import com.unipie.backend.calendar.dto.PollResponse.Recommendation;
 import com.unipie.backend.calendar.entity.MeetingPoll;
 import com.unipie.backend.calendar.entity.TimeSlot;
+import com.unipie.backend.config.TimeConfig;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -31,8 +33,8 @@ final class PollRecommendations {
             if (count > 0) {
                 candidates.add(new Candidate(
                         slot.getId(),
-                        slot.getStartAt(),
-                        slot.getStartAt().plusMinutes(poll.getDurationMinutes()),
+                        slot.getStartAt().atOffset(TimeConfig.API_OFFSET),
+                        slot.getStartAt().plusMinutes(poll.getDurationMinutes()).atOffset(TimeConfig.API_OFFSET),
                         count));
             }
         }
@@ -63,5 +65,5 @@ final class PollRecommendations {
                 .count();
     }
 
-    private record Candidate(long slotId, LocalDateTime start, LocalDateTime end, int count) {}
+    private record Candidate(long slotId, OffsetDateTime start, OffsetDateTime end, int count) {}
 }

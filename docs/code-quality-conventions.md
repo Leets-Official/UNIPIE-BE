@@ -19,7 +19,7 @@ Java 코드의 포맷, 정적 작성 규칙, 계층 의존성과 기능 동작�
 
 ## CI와 병합
 
-[CI 워크플로](../.github/workflows/ci.yml)는 `main` 대상 PR과 `main`에 반영된 커밋에서 Java 21로 `./gradlew build`를 실행합니다. 실패한 태스크의 로그나 보고서에서 원인을 확인하고, 원인을 해결한 뒤 관련 검사를 다시 실행합니다. PR에는 검증 결과를 기록하고 병합 전에 `build`와 `conventions`가 통과했는지 확인합니다. [기여 가이드](CONTRIBUTING.md#pull-requests)
+[CI 워크플로](../.github/workflows/ci.yml)는 `main`과 `develop` 대상 PR 및 두 브랜치에 반영된 커밋에서 Java 21로 `./gradlew build`를 실행합니다. 실패한 태스크의 로그나 보고서에서 원인을 확인하고, 원인을 해결한 뒤 관련 검사를 다시 실행합니다. PR에는 검증 결과를 기록하고 병합 전에 `build`와 `conventions`가 통과했는지 확인합니다. [기여 가이드](CONTRIBUTING.md#pull-requests)
 
 ## 검사 예외
 

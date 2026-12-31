@@ -22,22 +22,7 @@ Java 21 · Spring Boot 4.1.2 · Spring MVC · Spring Data JPA · MySQL · Gradle
 
 ## 로컬 실행
 
-Java 21 JDK와 MySQL을 설치하고 사용할 데이터베이스를 생성합니다. 접속 정보는 환경 변수로 설정합니다.
-
-```bash
-export DB_URL='jdbc:mysql://localhost:3306/unipie'
-export DB_USERNAME='사용자명'
-export DB_PASSWORD='비밀번호'
-```
-
-이후 저장소 루트에서 실행합니다.
-
-```bash
-./gradlew bootRun
-```
-
-기본 포트는 `8080`입니다.
-Swagger UI는 실행 후 http://localhost:8080/swagger-ui.html 에서 확인할 수 있습니다.
+MySQL 준비, 터미널·VS Code 실행, Swagger 확인은 [백엔드 로컬 실행 가이드](docs/local-run.md)를 참고합니다.
 
 ## 빌드 및 테스트
 

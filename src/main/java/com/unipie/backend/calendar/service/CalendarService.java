@@ -9,7 +9,7 @@ import com.unipie.backend.calendar.repository.CalendarEventRepository;
 import com.unipie.backend.calendar.repository.MeetingPollRepository;
 import com.unipie.backend.config.ApiTemporalPolicy;
 import com.unipie.backend.error.ApiError;
-import com.unipie.backend.progress.repository.CalendarRoleRepository;
+import com.unipie.backend.progress.repository.RoleRepository;
 import com.unipie.backend.teamroom.service.TeamRoomAccessService;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -25,14 +25,14 @@ public class CalendarService {
     private final CalendarEventRepository events;
     private final MeetingPollRepository polls;
     private final TeamRoomAccessService teamRoomAccess;
-    private final CalendarRoleRepository roles;
+    private final RoleRepository roles;
     private final Clock clock;
 
     public CalendarService(
             CalendarEventRepository events,
             MeetingPollRepository polls,
             TeamRoomAccessService teamRoomAccess,
-            CalendarRoleRepository roles,
+            RoleRepository roles,
             Clock clock) {
         this.events = events;
         this.polls = polls;

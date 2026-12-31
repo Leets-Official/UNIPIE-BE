@@ -1,7 +1,7 @@
 package com.unipie.backend.notification.service;
 
 import com.unipie.backend.error.ApiError;
-import com.unipie.backend.member.repository.MemberRepository;
+import com.unipie.backend.member.service.MemberService;
 import com.unipie.backend.notification.dto.PushSubscriptionRequest;
 import com.unipie.backend.notification.enums.PushPlatform;
 import com.unipie.backend.notification.repository.PushSubscriptionRepository;
@@ -12,13 +12,13 @@ import org.springframework.util.StringUtils;
 
 @Service
 public class PushSubscriptionService {
-    private final MemberRepository members;
+    private final MemberService members;
     private final PushSubscriptionRepository subscriptions;
     private final WebPushEndpoint webPushEndpoint;
     private final TransactionTemplate transactions;
 
     public PushSubscriptionService(
-            MemberRepository members,
+            MemberService members,
             PushSubscriptionRepository subscriptions,
             WebPushEndpoint webPushEndpoint,
             TransactionTemplate transactions) {
@@ -38,7 +38,7 @@ public class PushSubscriptionService {
             }
         }
         transactions.executeWithoutResult(status -> {
-            members.lockActive(memberId).orElseThrow(ApiError.UNAUTHENTICATED::exception);
+            members.requireActiveForUpdate(memberId);
             subscriptions.upsert(
                     memberId,
                     request.platform().name(),

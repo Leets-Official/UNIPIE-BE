@@ -82,6 +82,12 @@ public class CalendarEvent {
         return createdBy;
     }
 
+    public void requireCreator(long memberId) {
+        if (createdBy != memberId) {
+            throw ApiError.NOT_EVENT_CREATOR.exception();
+        }
+    }
+
     public String getDescription() {
         return description;
     }

@@ -21,9 +21,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,7 +57,7 @@ public class MeetingPollService {
         var event = events.lockById(eventId).orElseThrow(ApiError.EVENT_NOT_FOUND::exception);
         var now = LocalDateTime.now(clock);
         teamRoomAccess.requireWritableMember(event.getRoomId(), memberId, now, ApiError.EVENT_NOT_FOUND);
-        requireCreator(event, memberId);
+        event.requireCreator(memberId);
         if (event.scheduled()) {
             throw ApiError.EVENT_ALREADY_SCHEDULED.exception();
         }
@@ -101,50 +98,40 @@ public class MeetingPollService {
                 .toList();
         var choices =
                 identities.isEmpty() ? List.<Availability>of() : availabilities.findByPollParticipantIdIn(identities);
-        Map<Long, Set<Long>> votersBySlot = choices.stream()
-                .collect(Collectors.groupingBy(
-                        Availability::getTimeSlotId,
-                        Collectors.mapping(Availability::getPollParticipantId, Collectors.toSet())));
         var myId = current.stream()
                 .filter(person -> person.getMemberId() == memberId)
                 .map(PollParticipantRepository.Participant::getId)
                 .findFirst();
-        var mySlots = choices.stream()
-                .filter(choice ->
-                        myId.filter(id -> id == choice.getPollParticipantId()).isPresent())
-                .map(Availability::getTimeSlotId)
-                .sorted()
-                .toList();
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
-        var schedule = toSchedule(poll, pollSlots);
-        var recommendations = schedule.recommend(votersBySlot).stream()
-                .map(item -> new PollResponse.Recommendation(
-                        item.rank(),
-                        item.startSlotId(),
-                        ApiTemporalPolicy.toApiOffset(item.startAt()),
-                        ApiTemporalPolicy.toApiOffset(item.endAt()),
-                        item.availableCount()))
+        var votes = choices.stream()
+                .map(choice -> new MeetingPollSchedule.Vote(choice.getTimeSlotId(), choice.getPollParticipantId()))
                 .toList();
+        var tally = toSchedule(poll, pollSlots).tally(votes, myId);
         return new PollResponse(
                 pollId,
                 event.getId(),
                 poll.statusAt(LocalDateTime.now(clock)),
                 ApiTemporalPolicy.toApiOffset(poll.getDeadlineAt()),
                 poll.getDurationMinutes(),
-                pollSlots.stream()
+                tally.slots().stream()
                         .map(slot -> new PollResponse.Slot(
-                                slot.getId(),
-                                ApiTemporalPolicy.toApiOffset(slot.getStartAt()),
-                                votersBySlot
-                                        .getOrDefault(slot.getId(), Set.of())
-                                        .size()))
+                                slot.timeSlotId(),
+                                ApiTemporalPolicy.toApiOffset(slot.startAt()),
+                                slot.availableCount()))
                         .toList(),
                 current.stream()
                         .map(person -> new PollResponse.Participant(
                                 person.getMemberId(), person.getName(), person.getVotedAt() != null))
                         .toList(),
-                mySlots,
-                recommendations);
+                tally.viewerSlotIds(),
+                tally.recommendations().stream()
+                        .map(item -> new PollResponse.Recommendation(
+                                item.rank(),
+                                item.startSlotId(),
+                                ApiTemporalPolicy.toApiOffset(item.startAt()),
+                                ApiTemporalPolicy.toApiOffset(item.endAt()),
+                                item.availableCount()))
+                        .toList());
     }
 
     @Transactional
@@ -173,7 +160,7 @@ public class MeetingPollService {
         var event = findPollEvent(poll);
         var now = LocalDateTime.now(clock);
         teamRoomAccess.requireWritableMember(event.getRoomId(), memberId, now, ApiError.POLL_NOT_FOUND);
-        requireCreator(event, memberId);
+        event.requireCreator(memberId);
         poll.confirm(now);
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
         var window = toSchedule(poll, pollSlots)
@@ -192,7 +179,7 @@ public class MeetingPollService {
         var event = findPollEvent(poll);
         teamRoomAccess.requireWritableMember(
                 event.getRoomId(), memberId, LocalDateTime.now(clock), ApiError.POLL_NOT_FOUND);
-        requireCreator(event, memberId);
+        event.requireCreator(memberId);
         poll.requireOpen();
         if (event.scheduled()) {
             throw ApiError.POLL_CLOSED.exception();
@@ -207,12 +194,6 @@ public class MeetingPollService {
                 pollSlots.stream()
                         .map(slot -> new MeetingPollSchedule.Slot(slot.getId(), slot.getStartAt()))
                         .toList());
-    }
-
-    private void requireCreator(CalendarEvent event, long memberId) {
-        if (event.getCreatedBy() != memberId) {
-            throw ApiError.NOT_EVENT_CREATOR.exception();
-        }
     }
 
     private MeetingPoll lockPoll(long pollId) {

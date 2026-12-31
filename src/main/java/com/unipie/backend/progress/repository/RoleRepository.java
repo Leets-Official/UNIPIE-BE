@@ -1,11 +1,11 @@
 package com.unipie.backend.progress.repository;
 
-import com.unipie.backend.progress.entity.CalendarRole;
+import com.unipie.backend.progress.entity.Role;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface CalendarRoleRepository extends JpaRepository<CalendarRole, Long> {
+public interface RoleRepository extends JpaRepository<Role, Long> {
     interface Deadline {
         long getRoleId();
 

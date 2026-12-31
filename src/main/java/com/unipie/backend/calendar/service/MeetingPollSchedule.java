@@ -79,7 +79,28 @@ final class MeetingPollSchedule {
                 .flatMap(this::completeWindow);
     }
 
-    List<RankedWindow> recommend(Map<Long, Set<Long>> votersBySlot) {
+    Tally tally(List<Vote> votes, Optional<Long> viewerParticipantId) {
+        Map<Long, Set<Long>> votersBySlot = votes.stream()
+                .collect(Collectors.groupingBy(
+                        Vote::timeSlotId, Collectors.mapping(Vote::participantId, Collectors.toSet())));
+        var slotTallies = slots.stream()
+                .map(slot -> new SlotTally(
+                        slot.id(),
+                        slot.startAt(),
+                        votersBySlot.getOrDefault(slot.id(), Set.of()).size()))
+                .toList();
+        var viewerSlotIds = viewerParticipantId
+                .map(viewerId -> votes.stream()
+                        .filter(vote -> vote.participantId() == viewerId)
+                        .map(Vote::timeSlotId)
+                        .distinct()
+                        .sorted()
+                        .toList())
+                .orElse(List.of());
+        return new Tally(slotTallies, viewerSlotIds, recommend(votersBySlot));
+    }
+
+    private List<RankedWindow> recommend(Map<Long, Set<Long>> votersBySlot) {
         var candidates = slots.stream()
                 .map(this::completeWindow)
                 .flatMap(Optional::stream)
@@ -140,6 +161,12 @@ final class MeetingPollSchedule {
     }
 
     record Slot(long id, LocalDateTime startAt) {}
+
+    record Vote(long timeSlotId, long participantId) {}
+
+    record SlotTally(long timeSlotId, LocalDateTime startAt, int availableCount) {}
+
+    record Tally(List<SlotTally> slots, List<Long> viewerSlotIds, List<RankedWindow> recommendations) {}
 
     record SlotPlan(LocalDateTime rangeStart, LocalDateTime rangeEnd, List<LocalDateTime> slotStarts) {}
 

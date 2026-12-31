@@ -30,4 +30,15 @@ class CalendarEventTest {
         assertThat(event.getStartAt()).isEqualTo(start);
         assertThat(event.getEndAt()).isEqualTo(end);
     }
+
+    @Test
+    void enforcesCreatorOwnership() {
+        var event = new CalendarEvent(1L, 10L, "회의", null, null, null, null, NOW);
+
+        event.requireCreator(10L);
+        assertThatThrownBy(() -> event.requireCreator(99L))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getError())
+                .isEqualTo(ApiError.NOT_EVENT_CREATOR);
+    }
 }

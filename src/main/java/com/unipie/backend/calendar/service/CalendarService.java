@@ -4,7 +4,7 @@ import com.unipie.backend.calendar.dto.CalendarResponse;
 import com.unipie.backend.calendar.dto.CreateEventRequest;
 import com.unipie.backend.calendar.entity.CalendarEvent;
 import com.unipie.backend.calendar.entity.MeetingPoll;
-import com.unipie.backend.calendar.entity.MeetingPoll.Status;
+import com.unipie.backend.calendar.enums.MeetingPollStatus;
 import com.unipie.backend.calendar.repository.CalendarEventRepository;
 import com.unipie.backend.calendar.repository.MeetingPollRepository;
 import com.unipie.backend.error.ApiError;
@@ -54,7 +54,9 @@ public class CalendarService {
                 .map(CalendarResponse.Event::from)
                 .toList();
         var now = LocalDateTime.now(clock);
-        var waiting = polls.findPollingEvents(roomId, List.of(Status.COLLECTING, Status.WAITING_CONFIRM)).stream()
+        var waiting = polls
+                .findPollingEvents(roomId, List.of(MeetingPollStatus.COLLECTING, MeetingPollStatus.WAITING_CONFIRM))
+                .stream()
                 .map(poll -> new CalendarResponse.PollingEvent(
                         poll.getEventId(),
                         poll.getPollId(),

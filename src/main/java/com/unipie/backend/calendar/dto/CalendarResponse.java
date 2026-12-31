@@ -1,7 +1,7 @@
 package com.unipie.backend.calendar.dto;
 
 import com.unipie.backend.calendar.entity.CalendarEvent;
-import com.unipie.backend.calendar.entity.MeetingPoll;
+import com.unipie.backend.calendar.enums.MeetingPollStatus;
 import com.unipie.backend.config.TimeConfig;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -32,7 +32,7 @@ public record CalendarResponse(List<Event> events, List<PollingEvent> pollingEve
         }
     }
 
-    public record PollingEvent(long eventId, long pollId, String title, MeetingPoll.Status status) {}
+    public record PollingEvent(long eventId, long pollId, String title, MeetingPollStatus status) {}
 
     public record RoleDeadline(long roleId, String title, LocalDate dueDate) {}
 

@@ -1,6 +1,7 @@
 package com.unipie.backend.calendar.repository;
 
 import com.unipie.backend.calendar.entity.MeetingPoll;
+import com.unipie.backend.calendar.enums.MeetingPollStatus;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public interface MeetingPollRepository extends JpaRepository<MeetingPoll, Long> 
 
         java.time.LocalDateTime getDeadlineAt();
 
-        MeetingPoll.Status getStatus();
+        MeetingPollStatus getStatus();
     }
 
     boolean existsByEventId(long eventId);
@@ -29,7 +30,7 @@ public interface MeetingPollRepository extends JpaRepository<MeetingPoll, Long> 
             WHERE e.roomId = :roomId AND e.startAt IS NULL AND p.status IN :statuses
             ORDER BY e.id
             """)
-    List<PollingEvent> findPollingEvents(long roomId, List<MeetingPoll.Status> statuses);
+    List<PollingEvent> findPollingEvents(long roomId, List<MeetingPollStatus> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM MeetingPoll p WHERE p.id = :id")

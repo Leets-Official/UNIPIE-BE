@@ -3,7 +3,7 @@ package com.unipie.backend.notification.service;
 import com.unipie.backend.error.ApiError;
 import com.unipie.backend.member.repository.MemberRepository;
 import com.unipie.backend.notification.dto.PushSubscriptionRequest;
-import com.unipie.backend.notification.dto.PushSubscriptionRequest.Platform;
+import com.unipie.backend.notification.enums.PushPlatform;
 import com.unipie.backend.notification.repository.PushSubscriptionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +21,7 @@ public class PushSubscriptionService {
 
     @Transactional
     public void register(long memberId, PushSubscriptionRequest request) {
-        boolean web = request.platform() == Platform.WEB;
+        boolean web = request.platform() == PushPlatform.WEB;
         if (web) {
             if (!StringUtils.hasText(request.p256dh()) || !StringUtils.hasText(request.auth())) {
                 throw ApiError.INVALID_INPUT_VALUE.exception();

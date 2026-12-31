@@ -12,7 +12,7 @@
 
 ## 패키지와 이름
 
-`com.unipie.backend` 아래에 `member`, `teamroom`, `board`처럼 기능별 패키지를 둡니다. 각 기능에 필요한 `controller`, `dto`, `service`, `entity`, `repository`를 그 아래에 둡니다. 공통 설정과 예외 처리에는 루트의 `config`, `error` 패키지를 사용합니다.
+`com.unipie.backend` 아래에 `member`, `teamroom`, `board`처럼 기능별 패키지를 둡니다. 각 기능에 필요한 `controller`, `dto`, `service`, `entity`, `repository`를 그 아래에 둡니다. 공통 설정과 예외 처리에는 루트의 `config`, `error` 패키지를 사용합니다. 여러 계층에서 공유하는 도메인 enum은 해당 도메인의 `enums` 패키지에 둡니다.
 
 | 계층 | 이름 예시 | 역할 |
 | --- | --- | --- |

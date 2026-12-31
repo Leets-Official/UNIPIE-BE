@@ -1,13 +1,13 @@
 package com.unipie.backend.calendar.dto;
 
-import com.unipie.backend.calendar.entity.MeetingPoll;
+import com.unipie.backend.calendar.enums.MeetingPollStatus;
 import java.time.OffsetDateTime;
 import java.util.List;
 
 public record PollResponse(
         long pollId,
         long eventId,
-        MeetingPoll.Status status,
+        MeetingPollStatus status,
         OffsetDateTime deadlineAt,
         int durationMinutes,
         List<Slot> slots,

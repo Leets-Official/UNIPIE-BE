@@ -2,6 +2,10 @@
 
 Swagger UI는 Spring MVC 컨트롤러와 DTO에서 OpenAPI 문서를 생성합니다. API 계약을 바꿀 때는 [도메인별 API 명세](api/README.md), Swagger 설명과 관련 테스트를 함께 수정합니다. 오류 코드와 응답 구조는 [공통 응답 형식](api/common-response.md)을 따릅니다.
 
+## 제목과 버전
+
+Swagger UI 상단의 제목과 버전은 `UnipieApplication`의 `@OpenAPIDefinition(info = @Info(...))`에서 관리합니다. 문서 제목은 `UNIPIE API`이고, 버전은 API 경로 `/api/v1`에 맞춰 `v1`로 표시합니다.
+
 ## 컨트롤러에 작성할 항목
 
 | 어노테이션 | 작성 위치 | 넣을 내용 |

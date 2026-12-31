@@ -42,6 +42,8 @@ Fill in the overview, changes, verification results, and `Merge Danger`. Set `Do
 
 대상 브랜치에 [CODEOWNERS](../.github/CODEOWNERS)가 있으면 GitHub가 백엔드 팀원에게 새 PR 리뷰를 요청합니다. 초안 PR은 리뷰 준비 완료로 전환할 때 요청합니다. 팀원이 바뀌면 README의 백엔드 팀원 목록과 CODEOWNERS를 함께 갱신합니다.
 
+새 이슈와 같은 저장소에서 `main` 또는 `develop`으로 여는 PR에 담당자가 비어 있으면 작성자를 담당자로 지정합니다. 이슈 자동 배정 워크플로는 기본 브랜치에 반영된 뒤 실행됩니다.
+
 ### 저장소 설정
 
 - `main`에서 `develop`을 생성하고 두 브랜치 대상 PR에서 `build`와 `conventions`가 실행되도록 GitHub Actions를 설정합니다.

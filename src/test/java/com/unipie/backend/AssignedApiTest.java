@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,22 @@ class AssignedApiTest {
 
     @Autowired
     private ObjectMapper mapper;
+
+    @BeforeEach
+    void cleanDatabase() {
+        jdbc.update("DELETE FROM availabilities");
+        jdbc.update("DELETE FROM poll_participants");
+        jdbc.update("DELETE FROM time_slots");
+        jdbc.update("DELETE FROM meeting_polls");
+        jdbc.update("DELETE FROM calendar_events");
+        jdbc.update("DELETE FROM inquiries");
+        jdbc.update("DELETE FROM push_subscriptions");
+        jdbc.update("DELETE FROM notifications");
+        jdbc.update("DELETE FROM roles");
+        jdbc.update("DELETE FROM room_members");
+        jdbc.update("DELETE FROM rooms");
+        jdbc.update("DELETE FROM member");
+    }
 
     @Test
     void rejectsRequestsWithoutAnAuthenticatedMemberPrincipal() throws Exception {

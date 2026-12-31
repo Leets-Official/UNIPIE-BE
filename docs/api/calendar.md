@@ -39,7 +39,7 @@ JSON 응답 본문은 [API 공통 응답](common-response.md)을 따릅니다. �
 | --- | --- | --- | --- | --- |
 | Path | `teamRoomId` | `integer` | 예 | 팀방 식별자 |
 | Query | `from` | `string` | 예 | 조회 시작 날짜 |
-| Query | `to` | `string` | 예 | 조회 끝 날짜. `from` 이후, 최대 62일 |
+| Query | `to` | `string` | 예 | 조회 끝 날짜. `from`과 같은 날부터 가능하며, 양 끝 날짜를 포함해 최대 62일 |
 
 ```http
 GET /api/v1/team-rooms/3/calendar-events?from=2027-01-01&to=2027-01-31 HTTP/1.1
@@ -64,6 +64,9 @@ Authorization: Bearer <access-token>
 | `pollingEvents[].title` | `string` | 예 | 제목 |
 | `pollingEvents[].status` | `string` | 예 | `COLLECTING` 또는 `WAITING_CONFIRM` |
 | `roleDeadlines` | `array` | 예 | 기간 안의 역할 마감일 |
+| `roleDeadlines[].roleId` | `integer` | 예 | 역할 식별자 |
+| `roleDeadlines[].title` | `string` | 예 | 역할 제목 |
+| `roleDeadlines[].dueDate` | `string` | 예 | 역할 마감일 (`YYYY-MM-DD`) |
 
 ```json
 {
@@ -115,7 +118,8 @@ Authorization: Bearer <access-token>
 
 ### 동작 규칙
 
-- 미결 사항: `roleDeadlines[]`의 필드는 진행 현황 담당자와 정합니다.
+- 시각이 정해진 일정은 조회 기간과 겹치면 포함합니다. 기간이 시작되는 시각에 종료되는 일정은 제외합니다.
+- 역할 마감일은 양 끝 날짜를 포함해 조회합니다. `roleDeadlines[]`의 추가 필드는 진행 현황 담당자와 정합니다.
 
 ## 일정 만들기 API
 
@@ -132,7 +136,7 @@ Authorization: Bearer <access-token>
 | --- | --- | --- | --- | --- |
 | Path | `teamRoomId` | `integer` | 예 | 팀방 식별자 |
 | Body | `title` | `string` | 예 | 1~100자 |
-| Body | `description` | `string` | 아니요 | 내용, 회의 목적 |
+| Body | `description` | `string` | 아니요 | 내용, 회의 목적. UTF-8로 최대 65,535바이트 |
 | Body | `location` | `string` | 아니요 | 최대 255자 |
 | Body | `startAt`, `endAt` | `string` | 아니요 | 둘 다 넣거나 둘 다 비움. `startAt` < `endAt` |
 
@@ -259,9 +263,9 @@ Content-Type: application/json
 ### 동작 규칙
 
 - 후보 날짜마다 시간대를 15분 칸으로 나눠 저장합니다.
-- 현재 팀원 전체를 투표 대상자로 등록합니다.
+- 투표 생성 시점의 팀원 전체를 투표 대상자로 등록합니다. 생성 후 합류한 팀원은 이 투표에 참여할 수 없습니다.
 - 상태는 `COLLECTING`으로 시작합니다. 위 작업은 한 번에 성공하거나 모두 취소합니다.
-- 미결 사항: 투표를 만든 뒤 팀원이 들어오거나 나갈 때의 처리.
+- 투표 대상자 목록은 유지합니다. 팀방을 나간 팀원은 투표할 수 없으며, 기존 선택도 집계에서 제외합니다.
 
 ## 투표 현황 조회 API
 
@@ -294,7 +298,7 @@ Authorization: Bearer <access-token>
 | `deadlineAt` | `string` | 예 | 마감 시각 |
 | `durationMinutes` | `integer` | 예 | 회의 시간 |
 | `slots` | `array` | 예 | `timeSlotId`, `startAt`, `availableCount` |
-| `participants` | `array` | 예 | `userId`, `name`, `voted` |
+| `participants` | `array` | 예 | `userId`, `name`, `voted`. 투표 대상자 중 현재 팀방에 있는 팀원 |
 | `mySlotIds` | `array` | 예 | 내가 고른 칸 |
 | `recommendations` | `array` | 예 | `rank`, `startTimeSlotId`, `startAt`, `endAt`, `availableCount`. 최대 3개 |
 
@@ -350,8 +354,8 @@ Authorization: Bearer <access-token>
 ### 동작 규칙
 
 - 추천은 회의 시간만큼 **이어진 칸을 모두 고른 사람 수**가 많은 순서입니다. 같으면 빠른 시간이 앞섭니다.
-- 날짜를 넘겨 잇지 않습니다. 가능 인원이 0명인 시간은 추천하지 않습니다.
-- 1~3순위는 시간이 서로 겹치지 않게 고릅니다. 겹침을 허용하면 14:00, 14:15, 14:30처럼 거의 같은 시간만 나옵니다. (확인 필요)
+- 날짜를 넘겨 잇지 않습니다. 가능 인원이 0명인 시간은 추천하지 않습니다. 추천할 시간이 없으면 추천 목록을 빈 배열로 반환합니다.
+- 1~3순위는 시간이 서로 겹치지 않게 고릅니다. 다음 순위를 고를 때 이미 선택한 추천 시간과 겹치는 후보를 제외합니다.
 
 ## 가능 시간 입력 API
 
@@ -414,7 +418,7 @@ Content-Type: application/json
 ### 동작 규칙
 
 - 기존 선택을 지우고 새 선택을 저장하며, 투표 시각을 갱신합니다. 한 번에 성공하거나 모두 취소합니다.
-- 확정 전까지는 마감 시각이 지나도 수정할 수 있습니다. 기능 명세의 "확정 전까지 수정 가능"을 따랐습니다. (마감 후 막을지 확인 필요)
+- 확정 전까지는 마감 시각이 지나도 수정할 수 있습니다.
 
 ## 회의 확정 API
 
@@ -482,8 +486,8 @@ Content-Type: application/json
 ### 동작 규칙
 
 - 일정의 시작·종료 시각, 투표 상태, 확정 시각을 한 번에 저장합니다.
-- 마감 6시간 뒤까지 확정하지 않으면 1순위를 자동 확정합니다. 직접 확정과 겹쳐도 한 번만 확정합니다.
-- 미결 사항: 마감 전 확정을 허용할지, 아무도 투표하지 않았을 때의 처리.
+- 수동 확정은 투표 마감 시각부터 가능합니다. 추천 목록이 비어 있어도 투표 범위에서 회의 길이를 충족하는 시간대를 선택할 수 있습니다.
+- 마감 6시간 뒤 1순위 자동 확정은 후속 구현 범위입니다. 수동 확정과 겹쳐도 한 번만 확정합니다.
 
 ## 투표 취소 API
 
@@ -533,4 +537,3 @@ Authorization: Bearer <access-token>
 - 투표, 시간 칸, 투표 대상자, 입력한 가능 시간을 삭제합니다.
 - 시각이 정해지지 않은 일정도 함께 삭제합니다. 남겨도 캘린더에 보이지 않기 때문입니다. 다시 투표하려면 일정부터 새로 만듭니다.
 - 삭제는 한 번에 성공하거나 모두 취소합니다.
-- 미결 사항: 확정된 회의를 취소할 수 있게 할지.

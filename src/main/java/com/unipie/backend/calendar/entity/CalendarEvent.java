@@ -1,0 +1,107 @@
+package com.unipie.backend.calendar.entity;
+
+import com.unipie.backend.error.ApiError;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "calendar_events")
+public class CalendarEvent {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "calendar_event_id")
+    private Long id;
+
+    @Column(name = "rooms_id")
+    private long roomId;
+
+    private String title;
+    private String description;
+    private String location;
+    private LocalDateTime startAt;
+    private LocalDateTime endAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private long createdBy;
+
+    protected CalendarEvent() {}
+
+    public CalendarEvent(
+            long roomId,
+            long memberId,
+            String title,
+            String description,
+            String location,
+            LocalDateTime startAt,
+            LocalDateTime endAt,
+            LocalDateTime now) {
+        if (startAt == null && endAt != null || startAt != null && (endAt == null || !startAt.isBefore(endAt))) {
+            throw ApiError.INVALID_INPUT_VALUE.exception();
+        }
+        if (startAt != null && (!fitsDateTime(startAt) || !fitsDateTime(endAt))
+                || description != null && description.getBytes(StandardCharsets.UTF_8).length > 65_535) {
+            throw ApiError.INVALID_INPUT_VALUE.exception();
+        }
+        this.roomId = roomId;
+        this.title = title;
+        this.description = description;
+        this.location = location;
+        this.startAt = startAt;
+        this.endAt = endAt;
+        createdAt = now;
+        updatedAt = now;
+        createdBy = memberId;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public long getRoomId() {
+        return roomId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public boolean scheduled() {
+        return startAt != null;
+    }
+
+    public long getCreatedBy() {
+        return createdBy;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public LocalDateTime getStartAt() {
+        return startAt;
+    }
+
+    public LocalDateTime getEndAt() {
+        return endAt;
+    }
+
+    private static boolean fitsDateTime(LocalDateTime value) {
+        return value.getYear() >= 1000 && value.getYear() <= 9999 && value.getNano() % 1_000 == 0;
+    }
+
+    public void schedule(LocalDateTime start, LocalDateTime end, LocalDateTime now) {
+        startAt = start;
+        endAt = end;
+        updatedAt = now;
+    }
+}

@@ -40,7 +40,7 @@ UNIPIE_API_TEST_DB=true ./gradlew test --tests '*AssignedApiTest'
 
 담당 API의 Spring Security principal은 인증된 회원의 `Long memberId`입니다. Bearer 토큰 검증 필터는 로그인 모듈에서 연동하며, 통합 테스트에서는 인증된 principal을 주입합니다.
 
-GitHub Actions는 `main` 대상 PR을 열거나 다시 열 때, PR에 새 커밋을 올릴 때, 그리고 머지로 `main`이 갱신될 때 Gradle 빌드를 실행합니다.
+GitHub Actions는 `main`과 `develop` 대상 PR 및 두 브랜치에 반영된 커밋에서 Gradle 빌드를 실행합니다. 두 브랜치 대상 PR에서는 커밋·PR 형식도 검사합니다.
 
 기여 방법은 [GitHub 기여 가이드](docs/CONTRIBUTING.md)를 참고합니다.
 

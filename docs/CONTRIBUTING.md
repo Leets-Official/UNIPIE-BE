@@ -36,7 +36,7 @@ git config --local commit.template .gitmessage.txt
 
 Fill in the overview, changes, verification results, and `Merge Danger`. Set `Door` to `two-way` for easy rollbacks or `one-way` for hard-to-reverse changes. Summarize the affected area under `Blast Radius`. Call out API and database migration changes. Use `Closes #123` to close a linked issue on merge.
 
-두 브랜치 모두 병합 전에 `build`와 `conventions`가 통과해야 합니다. 현재 GitHub Actions는 `main` 대상 PR에 두 검사를 실행하고, `main`이 업데이트되면 Gradle 빌드를 다시 실행합니다.
+두 브랜치 모두 병합 전에 `build`와 `conventions`가 통과해야 합니다. GitHub Actions는 두 브랜치 대상 PR에 두 검사를 실행하고, 각 브랜치가 업데이트되면 Gradle 빌드를 다시 실행합니다.
 
 ### 저장소 설정
 

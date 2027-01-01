@@ -110,7 +110,7 @@ Content-Type: application/json
 | --- | --- |
 | Function-ID | `F-AUTH-003` |
 | Method · Path | `GET /api/v1/terms` |
-| 설명 | 회원가입 화면의 약관 동의 체크박스와 [보기]에 필요한 약관을 조회합니다. |
+| 설명 | 회원가입 화면의 약관 동의 체크박스와 [보기] 링크에 필요한 약관 정보를 조회합니다. |
 | 인증 · 권한 | 인증 불필요 |
 
 ### 요청
@@ -128,12 +128,11 @@ GET /api/v1/terms HTTP/1.1
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
 | `terms` | `array` | 예 | 약관 목록 |
-| `terms[].termsId` | `integer` | 예 | 약관 식별자. 회원가입 요청의 `agreedTermsIds`에 담음 |
 | `terms[].type` | `string` | 예 | `SERVICE`, `PRIVACY`, `CONTACT_VIEW` |
-| `terms[].version` | `string` | 예 | 약관 버전 |
+| `terms[].version` | `string` | 예 | 현재 약관 버전. 회원가입 요청에 그대로 담음 |
 | `terms[].title` | `string` | 예 | 약관 제목 |
-| `terms[].content` | `string` | 예 | 약관 본문 |
 | `terms[].required` | `boolean` | 예 | 필수 동의 여부 |
+| `terms[].url` | `string` | 예 | 약관 본문이 있는 노션 페이지 주소 |
 
 ```json
 {
@@ -143,28 +142,25 @@ GET /api/v1/terms HTTP/1.1
   "data": {
     "terms": [
       {
-        "termsId": 1,
         "type": "SERVICE",
         "version": "1.0",
         "title": "서비스 이용약관",
-        "content": "...",
-        "required": true
+        "required": true,
+        "url": "https://www.notion.so/..."
       },
       {
-        "termsId": 2,
         "type": "PRIVACY",
         "version": "1.0",
         "title": "개인정보 수집·이용 동의",
-        "content": "...",
-        "required": true
+        "required": true,
+        "url": "https://www.notion.so/..."
       },
       {
-        "termsId": 3,
         "type": "CONTACT_VIEW",
         "version": "1.0",
         "title": "방장의 팀원 연락처 열람 동의",
-        "content": "...",
-        "required": true
+        "required": true,
+        "url": "https://www.notion.so/..."
       }
     ]
   }
@@ -177,9 +173,9 @@ GET /api/v1/terms HTTP/1.1
 
 ### 동작 규칙
 
-- 종류별로 최신 버전만 반환합니다.
+- 약관 본문은 노션에 두고, 서버는 종류별 현재 버전과 노션 링크만 설정으로 관리합니다. 약관을 바꾸면 노션 문서와 서버 설정의 버전을 함께 올립니다.
 - 동의는 별도 API 없이 회원가입 요청에 함께 보냅니다.
-- 미결 사항: 기능명세서는 필수 약관 3개, Figma 회원가입 화면은 필수 약관 체크박스 1개입니다. 약관 개수와 `type` 값을 기획에서 정합니다.
+- 미결 사항: 기능명세서와 Figma 플로우차트는 필수 약관 3개이지만, UI 예시안 개편 화면에는 2개(서비스 이용약관, 개인정보 수집·이용)만 있습니다. 화면을 3개로 맞출지 기획에서 확인합니다.
 
 ## 회원가입 API
 
@@ -199,7 +195,9 @@ GET /api/v1/terms HTTP/1.1
 | Body | `school` | `string` | 예 | 1~100자. 직접 입력 |
 | Body | `department` | `string` | 예 | 1~100자 |
 | Body | `contactPhone` | `string` | 예 | 하이픈을 제거한 뒤 `010`으로 시작하는 11자리 숫자 |
-| Body | `agreedTermsIds` | `array<integer>` | 예 | 동의한 약관 식별자. 필수 약관을 모두 포함 |
+| Body | `agreedTerms` | `array<object>` | 예 | 동의한 약관 목록. 필수 약관을 모두 포함 |
+| Body | `agreedTerms[].type` | `string` | 예 | 약관 목록 조회의 `type` 값 |
+| Body | `agreedTerms[].version` | `string` | 예 | 약관 목록 조회의 `version` 값 |
 
 ```http
 POST /api/v1/users HTTP/1.1
@@ -211,7 +209,11 @@ Content-Type: application/json
   "school": "유니대학교",
   "department": "컴퓨터공학과",
   "contactPhone": "01000000000",
-  "agreedTermsIds": [1, 2, 3]
+  "agreedTerms": [
+    { "type": "SERVICE", "version": "1.0" },
+    { "type": "PRIVACY", "version": "1.0" },
+    { "type": "CONTACT_VIEW", "version": "1.0" }
+  ]
 }
 ```
 
@@ -244,14 +246,14 @@ Content-Type: application/json
 | --- | --- | --- |
 | `400` | `INVALID_INPUT_VALUE` | 형식·길이 오류, 필수 입력 누락 (`errors` 포함) |
 | `400` | `CONSENT_REQUIRED` | 필수 약관 중 동의하지 않은 것이 있음 |
+| `400` | `INVALID_TERMS_VERSION` | 없는 약관 종류이거나 현재 버전이 아닌 약관 |
 | `401` | `UNAUTHENTICATED` | 가입 토큰이 없거나 만료됨 |
-| `404` | `TERMS_NOT_FOUND` | 없거나 최신 버전이 아닌 `termsId` |
 | `409` | `DUPLICATE_RESOURCE` | 이미 가입을 마친 소셜 계정 |
 
 ### 동작 규칙
 
 - 가입 토큰의 `provider`, `providerId`로 이 시점에 회원을 만듭니다.
-- 약관 동의를 동의 시각과 함께 저장합니다.
+- 동의한 약관의 종류와 버전을 동의 시각과 함께 저장합니다. 약관 본문은 저장하지 않습니다.
 - 가입 후 바로 로그인 상태가 되고, 클라이언트는 홈으로 이동합니다.
 - 연락처는 하이픈 없이 저장합니다. 화면의 하이픈은 프론트엔드 표시용입니다.
 - 학교 검색 선택은 MVP 이후로 미룹니다.

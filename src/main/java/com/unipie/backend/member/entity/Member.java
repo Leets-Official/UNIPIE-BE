@@ -17,8 +17,14 @@ public class Member {
     private String phone;
     private boolean chatPushEnabled;
     private LocalDateTime deletedAt;
+    private String provider;
+    private String providerId;
 
     protected Member() {}
+
+    public Long getMemberId() {
+        return memberId;
+    }
 
     public String getName() {
         return name;

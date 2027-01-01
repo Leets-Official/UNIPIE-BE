@@ -45,4 +45,6 @@ jobs:
           DB_USERNAME: unipie
           DB_PASSWORD: test-app
           UNIPIE_API_TEST_DB: 'true'
+          JWT_SECRET: ci-test-jwt-secret-at-least-32-bytes-long
+          KAKAO_CLIENT_IDS: ci-test-kakao-client-id
         run: ./gradlew build

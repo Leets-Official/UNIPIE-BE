@@ -2,7 +2,9 @@ package com.unipie.backend.error;
 
 public enum ApiError {
     INVALID_INPUT_VALUE(400, "입력값이 올바르지 않습니다."),
+    UNSUPPORTED_PROVIDER(400, "지원하지 않는 로그인 방식입니다."),
     UNAUTHENTICATED(401, "인증이 필요합니다."),
+    INVALID_SOCIAL_TOKEN(401, "로그인에 실패했어요. 다시 시도해 주세요."),
     NOT_EVENT_CREATOR(403, "일정을 만든 사람만 할 수 있습니다."),
     NOT_POLL_PARTICIPANT(403, "투표 대상자가 아닙니다."),
     NOTIFICATION_NOT_FOUND(404, "알림을 찾을 수 없습니다."),

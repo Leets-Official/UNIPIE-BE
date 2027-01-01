@@ -9,3 +9,8 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+unipie:
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    kakao-client-ids: ${KAKAO_CLIENT_IDS}

@@ -15,4 +15,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT m FROM Member m WHERE m.memberId = :memberId AND m.deletedAt IS NULL")
     Optional<Member> lockActive(long memberId);
+
+    Optional<Member> findByProviderAndProviderIdAndDeletedAtIsNull(String provider, String providerId);
 }

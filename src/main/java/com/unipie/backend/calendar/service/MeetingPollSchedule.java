@@ -44,22 +44,9 @@ final class MeetingPollSchedule {
             int slotIntervalMinutes,
             LocalDateTime deadlineAt,
             LocalDateTime now) {
-        if (candidateDates == null
-                || candidateDates.isEmpty()
-                || dayStart == null
-                || dayEnd == null
-                || deadlineAt == null
-                || now == null
-                || slotIntervalMinutes <= 0
-                || durationMinutes <= 0
-                || dayStart.getMinute() % slotIntervalMinutes != 0
-                || dayEnd.getMinute() % slotIntervalMinutes != 0
-                || durationMinutes % slotIntervalMinutes != 0
-                || durationMinutes > Duration.between(dayStart, dayEnd).toMinutes()
-                || !deadlineAt.isAfter(now)
-                || !ApiTemporalPolicy.fitsDateTime(deadlineAt)
-                || new HashSet<>(candidateDates).size() != candidateDates.size()
-                || candidateDates.stream().anyMatch(date -> !ApiTemporalPolicy.fitsDate(date))) {
+        if (!hasValidDates(candidateDates)
+                || !hasValidTimeRange(dayStart, dayEnd, durationMinutes, slotIntervalMinutes)
+                || !hasValidDeadline(deadlineAt, now)) {
             return Optional.empty();
         }
         var sortedDates = candidateDates.stream().sorted().toList();
@@ -70,6 +57,25 @@ final class MeetingPollSchedule {
                 .toList();
         return Optional.of(new SlotPlan(
                 sortedDates.getFirst().atTime(dayStart), sortedDates.getLast().atTime(dayEnd), slotStarts));
+    }
+
+    private static boolean hasValidDates(List<LocalDate> candidateDates) {
+        return new HashSet<>(candidateDates).size() == candidateDates.size()
+                && candidateDates.stream().allMatch(ApiTemporalPolicy::fitsDate);
+    }
+
+    private static boolean hasValidTimeRange(
+            LocalTime dayStart, LocalTime dayEnd, int durationMinutes, int slotIntervalMinutes) {
+        return slotIntervalMinutes > 0
+                && durationMinutes > 0
+                && dayStart.getMinute() % slotIntervalMinutes == 0
+                && dayEnd.getMinute() % slotIntervalMinutes == 0
+                && durationMinutes % slotIntervalMinutes == 0
+                && durationMinutes <= Duration.between(dayStart, dayEnd).toMinutes();
+    }
+
+    private static boolean hasValidDeadline(LocalDateTime deadlineAt, LocalDateTime now) {
+        return deadlineAt.isAfter(now) && ApiTemporalPolicy.fitsDateTime(deadlineAt);
     }
 
     Optional<Window> windowStartingAt(long startSlotId) {

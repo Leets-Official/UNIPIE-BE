@@ -348,6 +348,23 @@ class AssignedApiTest {
                 .andExpect(jsonPath("$.data.endAt").value("2099-01-01T14:30:00+09:00"));
     }
 
+    @Test
+    void rejectsMissingPollFieldsBeforeCreatingThePoll() throws Exception {
+        createMember(91);
+        createTeamRoom(91, 91);
+        long eventId = createUnscheduledEvent(91);
+
+        mvc.perform(post("/api/v1/calendar-events/" + eventId + "/meeting-poll")
+                        .with(member(91))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"candidateDates":[],"dayStartTime":null,"dayEndTime":"15:00",
+                                 "deadlineAt":null,"durationMinutes":0}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(RESPONSE_CODE).value("INVALID_INPUT_VALUE"));
+    }
+
     private long createUnscheduledEvent(long memberId) throws Exception {
         String body = mvc.perform(post("/api/v1/team-rooms/" + memberId + "/calendar-events")
                         .with(member(memberId))

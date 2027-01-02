@@ -107,31 +107,7 @@ public class MeetingPollService {
                 .map(choice -> new MeetingPollSchedule.Vote(choice.getTimeSlotId(), choice.getPollParticipantId()))
                 .toList();
         var tally = toSchedule(poll, pollSlots).tally(votes, myId);
-        return new PollResponse(
-                pollId,
-                event.getId(),
-                poll.statusAt(LocalDateTime.now(clock)),
-                ApiTemporalPolicy.toApiOffset(poll.getDeadlineAt()),
-                poll.getDurationMinutes(),
-                tally.slots().stream()
-                        .map(slot -> new PollResponse.Slot(
-                                slot.timeSlotId(),
-                                ApiTemporalPolicy.toApiOffset(slot.startAt()),
-                                slot.availableCount()))
-                        .toList(),
-                current.stream()
-                        .map(person -> new PollResponse.Participant(
-                                person.getMemberId(), person.getName(), person.getVotedAt() != null))
-                        .toList(),
-                tally.viewerSlotIds(),
-                tally.recommendations().stream()
-                        .map(item -> new PollResponse.Recommendation(
-                                item.rank(),
-                                item.startSlotId(),
-                                ApiTemporalPolicy.toApiOffset(item.startAt()),
-                                ApiTemporalPolicy.toApiOffset(item.endAt()),
-                                item.availableCount()))
-                        .toList());
+        return PollResponseMapper.toResponse(poll, event, current, tally, LocalDateTime.now(clock));
     }
 
     @Transactional

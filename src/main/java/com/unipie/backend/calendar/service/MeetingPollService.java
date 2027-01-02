@@ -89,26 +89,37 @@ public class MeetingPollService {
         var event = findPollEvent(poll);
         teamRoomAccess.requireMember(event.getRoomId(), memberId, ApiError.POLL_NOT_FOUND);
 
-        var activeMemberIds = teamRoomAccess.currentMemberIds(event.getRoomId());
+        var votes = findCurrentVotes(pollId, event.getRoomId(), memberId);
+        var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
+        var tally = toSchedule(poll, pollSlots).tally(votes.selections(), votes.viewerParticipantId());
+        return PollResponseMapper.toResponse(poll, event, votes.participants(), tally, LocalDateTime.now(clock));
+    }
+
+    private CurrentVotes findCurrentVotes(long pollId, long roomId, long memberId) {
+        var activeMemberIds = teamRoomAccess.currentMemberIds(roomId);
         var current = activeMemberIds.isEmpty()
                 ? List.<PollParticipantRepository.Participant>of()
                 : participants.findByPollIdAndMemberIdIn(pollId, activeMemberIds);
-        var identities = current.stream()
+        var participantIds = current.stream()
                 .map(PollParticipantRepository.Participant::getId)
                 .toList();
-        var choices =
-                identities.isEmpty() ? List.<Availability>of() : availabilities.findByPollParticipantIdIn(identities);
-        var myId = current.stream()
+        var selections = participantIds.isEmpty()
+                ? List.<MeetingPollSchedule.Vote>of()
+                : availabilities.findByPollParticipantIdIn(participantIds).stream()
+                        .map(choice ->
+                                new MeetingPollSchedule.Vote(choice.getTimeSlotId(), choice.getPollParticipantId()))
+                        .toList();
+        var viewerId = current.stream()
                 .filter(person -> person.getMemberId() == memberId)
                 .map(PollParticipantRepository.Participant::getId)
                 .findFirst();
-        var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
-        var votes = choices.stream()
-                .map(choice -> new MeetingPollSchedule.Vote(choice.getTimeSlotId(), choice.getPollParticipantId()))
-                .toList();
-        var tally = toSchedule(poll, pollSlots).tally(votes, myId);
-        return PollResponseMapper.toResponse(poll, event, current, tally, LocalDateTime.now(clock));
+        return new CurrentVotes(current, selections, viewerId);
     }
+
+    private record CurrentVotes(
+            List<PollParticipantRepository.Participant> participants,
+            List<MeetingPollSchedule.Vote> selections,
+            java.util.Optional<Long> viewerParticipantId) {}
 
     @Transactional
     public void vote(long pollId, long memberId, List<Long> selected) {

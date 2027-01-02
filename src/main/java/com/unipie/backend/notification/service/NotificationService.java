@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class NotificationService {
+    private static final int MAX_PAGE_SIZE = 50;
+
     private final NotificationRepository repository;
     private final Clock clock;
 
@@ -25,7 +27,7 @@ public class NotificationService {
     }
 
     public NotificationResponse list(long memberId, Long cursor, int size) {
-        if (size < 1 || size > 50 || cursor != null && cursor < 1) {
+        if (size < 1 || size > MAX_PAGE_SIZE || cursor != null && cursor < 1) {
             throw ApiError.INVALID_INPUT_VALUE.exception();
         }
         var page = PageRequest.of(0, size + 1);

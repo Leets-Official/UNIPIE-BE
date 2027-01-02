@@ -10,6 +10,15 @@ import org.springframework.stereotype.Component;
 @Component
 final class WebPushEndpoint {
     private static final int IPV4_BYTE_LENGTH = 4;
+    private static final int IPV4_MULTICAST_START = 224;
+    private static final int SHARED_ADDRESS_FIRST_OCTET = 100;
+    private static final int SHARED_ADDRESS_SECOND_OCTET_MIN = 64;
+    private static final int SHARED_ADDRESS_SECOND_OCTET_MAX = 127;
+    private static final int BENCHMARK_FIRST_OCTET = 198;
+    private static final int BENCHMARK_SECOND_OCTET_MIN = 18;
+    private static final int BENCHMARK_SECOND_OCTET_MAX = 19;
+    private static final int IPV6_GLOBAL_UNICAST_MASK = 0xe0;
+    private static final int IPV6_GLOBAL_UNICAST_PREFIX = 0x20;
 
     private final HostResolver hostResolver;
 
@@ -63,11 +72,15 @@ final class WebPushEndpoint {
         int second = Byte.toUnsignedInt(bytes[1]);
         if (bytes.length == IPV4_BYTE_LENGTH) {
             return first != 0
-                    && first < 224
-                    && !(first == 100 && second >= 64 && second <= 127)
-                    && !(first == 198 && (second == 18 || second == 19));
+                    && first < IPV4_MULTICAST_START
+                    && !(first == SHARED_ADDRESS_FIRST_OCTET
+                            && second >= SHARED_ADDRESS_SECOND_OCTET_MIN
+                            && second <= SHARED_ADDRESS_SECOND_OCTET_MAX)
+                    && !(first == BENCHMARK_FIRST_OCTET
+                            && second >= BENCHMARK_SECOND_OCTET_MIN
+                            && second <= BENCHMARK_SECOND_OCTET_MAX);
         }
-        return (first & 0xe0) == 0x20;
+        return (first & IPV6_GLOBAL_UNICAST_MASK) == IPV6_GLOBAL_UNICAST_PREFIX;
     }
 
     @FunctionalInterface

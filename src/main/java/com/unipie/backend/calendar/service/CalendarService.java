@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class CalendarService {
+    private static final int MAX_CALENDAR_RANGE_DAYS = 62;
+
     private final CalendarEventRepository events;
     private final MeetingPollRepository polls;
     private final TeamRoomAccessService teamRoomAccess;
@@ -43,7 +45,10 @@ public class CalendarService {
 
     public CalendarResponse list(long roomId, long memberId, LocalDate from, LocalDate to) {
         long days = ChronoUnit.DAYS.between(from, to);
-        if (days < 0 || days >= 62 || !ApiTemporalPolicy.fitsDate(from) || !ApiTemporalPolicy.fitsDate(to)) {
+        if (days < 0
+                || days >= MAX_CALENDAR_RANGE_DAYS
+                || !ApiTemporalPolicy.fitsDate(from)
+                || !ApiTemporalPolicy.fitsDate(to)) {
             throw ApiError.INVALID_INPUT_VALUE.exception();
         }
         teamRoomAccess.requireMember(roomId, memberId, ApiError.TEAM_ROOM_NOT_FOUND);

@@ -92,7 +92,7 @@ public class MeetingPollService {
         var votes = findCurrentVotes(pollId, event.getRoomId(), memberId);
         var pollSlots = slots.findByMeetingPollIdOrderByStartAtAsc(pollId);
         var tally = toSchedule(poll, pollSlots).tally(votes.selections(), votes.viewerParticipantId());
-        return PollResponseMapper.toResponse(poll, event, votes.participants(), tally, LocalDateTime.now(clock));
+        return toResponse(poll, event, votes.participants(), tally, LocalDateTime.now(clock));
     }
 
     private CurrentVotes findCurrentVotes(long pollId, long roomId, long memberId) {
@@ -172,6 +172,39 @@ public class MeetingPollService {
             throw ApiError.POLL_CLOSED.exception();
         }
         events.delete(event);
+    }
+
+    private PollResponse toResponse(
+            MeetingPoll poll,
+            CalendarEvent event,
+            List<PollParticipantRepository.Participant> current,
+            MeetingPollSchedule.Tally tally,
+            LocalDateTime now) {
+        return new PollResponse(
+                poll.getId(),
+                event.getId(),
+                poll.statusAt(now),
+                ApiTemporalPolicy.toApiOffset(poll.getDeadlineAt()),
+                poll.getDurationMinutes(),
+                tally.slots().stream()
+                        .map(slot -> new PollResponse.Slot(
+                                slot.timeSlotId(),
+                                ApiTemporalPolicy.toApiOffset(slot.startAt()),
+                                slot.availableCount()))
+                        .toList(),
+                current.stream()
+                        .map(person -> new PollResponse.Participant(
+                                person.getMemberId(), person.getName(), person.getVotedAt() != null))
+                        .toList(),
+                tally.viewerSlotIds(),
+                tally.recommendations().stream()
+                        .map(item -> new PollResponse.Recommendation(
+                                item.rank(),
+                                item.startSlotId(),
+                                ApiTemporalPolicy.toApiOffset(item.startAt()),
+                                ApiTemporalPolicy.toApiOffset(item.endAt()),
+                                item.availableCount()))
+                        .toList());
     }
 
     private MeetingPollSchedule toSchedule(MeetingPoll poll, List<TimeSlot> pollSlots) {

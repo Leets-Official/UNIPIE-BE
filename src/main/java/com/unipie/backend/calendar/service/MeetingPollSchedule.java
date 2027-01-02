@@ -60,17 +60,13 @@ final class MeetingPollSchedule {
     }
 
     private static boolean hasValidDates(List<LocalDate> candidateDates) {
-        return candidateDates != null
-                && !candidateDates.isEmpty()
-                && new HashSet<>(candidateDates).size() == candidateDates.size()
+        return new HashSet<>(candidateDates).size() == candidateDates.size()
                 && candidateDates.stream().allMatch(ApiTemporalPolicy::fitsDate);
     }
 
     private static boolean hasValidTimeRange(
             LocalTime dayStart, LocalTime dayEnd, int durationMinutes, int slotIntervalMinutes) {
-        return dayStart != null
-                && dayEnd != null
-                && slotIntervalMinutes > 0
+        return slotIntervalMinutes > 0
                 && durationMinutes > 0
                 && dayStart.getMinute() % slotIntervalMinutes == 0
                 && dayEnd.getMinute() % slotIntervalMinutes == 0
@@ -79,10 +75,7 @@ final class MeetingPollSchedule {
     }
 
     private static boolean hasValidDeadline(LocalDateTime deadlineAt, LocalDateTime now) {
-        return deadlineAt != null
-                && now != null
-                && deadlineAt.isAfter(now)
-                && ApiTemporalPolicy.fitsDateTime(deadlineAt);
+        return deadlineAt.isAfter(now) && ApiTemporalPolicy.fitsDateTime(deadlineAt);
     }
 
     Optional<Window> windowStartingAt(long startSlotId) {
